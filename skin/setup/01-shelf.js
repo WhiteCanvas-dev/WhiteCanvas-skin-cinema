@@ -1,8 +1,10 @@
 // ── シェルフ定義のデフォルト値 ─────────────────────────────────
 
+// 列名はユーザーが変えられるデータとして保存されるので、作ったときの表示言語の名前で保存する
+// （あとで表示言語を変えても、保存済みの列名はそのまま）
 const DEFAULT_SHELVES = [
-  { id: 'recently_added',  label: '最近追加',       sort: 'imported',   order: 'desc', limit: 60, mediaType: 'has_video' },
-  { id: 'most_watched',    label: '再生回数が多い', sort: 'view_count', order: 'desc', limit: 60, mediaType: 'has_video' },
+  { id: 'recently_added',  label: api.i18n.t('cinema.shelf.recentlyAdded'), sort: 'imported',   order: 'desc', limit: 60, mediaType: 'has_video' },
+  { id: 'most_watched',    label: api.i18n.t('cinema.shelf.mostWatched'),   sort: 'view_count', order: 'desc', limit: 60, mediaType: 'has_video' },
 ]
 const STORAGE_KEY         = 'shelves_v1'
 const sourceList          = ref([])
@@ -28,7 +30,7 @@ async function _loadAvailableMetaFilters() {
 }
 function metaFilterLabel(token) {
   const m = (availableMetaFilters.value || []).find(x => x.token === token)
-  return m ? (m.label + '（' + m.extensionName + '）') : token
+  return m ? api.i18n.t('cinema.filter.metaLabel', { label: m.label, ext: m.extensionName }) : token
 }
 
 // ── ヒーローセクション ──────────────────────────────────────────
@@ -492,7 +494,7 @@ async function loadAllShelves() {
 async function addShelf() {
   if (shelfDefs.value.length >= 50) return
   const id = 'shelf_' + Date.now()
-  const def = { id, label: '新しい列', sort: 'imported', order: 'desc', limit: 60, mediaType: 'has_video' }
+  const def = { id, label: api.i18n.t('cinema.shelf.newShelf'), sort: 'imported', order: 'desc', limit: 60, mediaType: 'has_video' }
   shelfDefs.value = [...shelfDefs.value, def]
   await _saveDefs()
   await _fetchShelf(def)
@@ -516,13 +518,13 @@ const editingDraft = ref(null)
 const editingIsHero = ref(false) // true の間は editingDraft がヒーロー設定を表す
 
 const FILTER_DEFS = [
-  { key: 'mediaType', label: '種別' },
-  { key: 'tags',      label: 'タグ' },
-  { key: 'rating',    label: 'レーティング' },
-  { key: 'source',    label: 'ソース' },
-  { key: 'folder',    label: 'フォルダ' },
-  { key: 'date',      label: '取り込み日' },
-  { key: 'text',      label: 'テキスト' },
+  { key: 'mediaType', label: api.i18n.t('cinema.filter.mediaType') },
+  { key: 'tags',      label: api.i18n.t('cinema.filter.tags') },
+  { key: 'rating',    label: api.i18n.t('cinema.filter.rating') },
+  { key: 'source',    label: api.i18n.t('cinema.filter.source') },
+  { key: 'folder',    label: api.i18n.t('cinema.filter.folder') },
+  { key: 'date',      label: api.i18n.t('cinema.filter.date') },
+  { key: 'text',      label: api.i18n.t('cinema.filter.text') },
 ]
 
 const folderSuggestions = computed(() => {
@@ -573,7 +575,7 @@ function getAvailableGroupFilters(gIdx) {
   const fixed = FILTER_DEFS.filter(f => !active.includes(f.key))
   const dynamic = (availableMetaFilters.value || [])
     .filter(m => !active.includes('meta:' + m.token))
-    .map(m => ({ key: 'meta:' + m.token, label: m.label + '（' + m.extensionName + '）' }))
+    .map(m => ({ key: 'meta:' + m.token, label: api.i18n.t('cinema.filter.metaLabel', { label: m.label, ext: m.extensionName }) }))
   return [...fixed, ...dynamic]
 }
 

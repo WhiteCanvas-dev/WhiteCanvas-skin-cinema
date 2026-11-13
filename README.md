@@ -22,42 +22,41 @@ A skin for video collections in the style of a streaming service. A large hero i
 | Hover over a card | Enlarge the card and show play, details, rating, and tags |
 | Drag a row / ‹ › at the row edges | Scroll the row sideways |
 | ‹ › in the hero | Show the previous or next item |
-| "▶ 再生" / ⓘ in the hero | Play / open the details |
+| "▶ Play" / ⓘ in the hero | Play / open the details |
 | Gear in the hero | Choose what the hero shows |
-| "すべて見る ›" next to a row name | Show every item in that row as a grid |
+| "View all ›" next to a row name | Show every item in that row as a grid |
 | Reload / gear / remove icons on a row | Reload the row / set up the row / remove the row |
-| "列を追加" at the bottom | Add a row (up to 50) |
-| Search bar | Show search results ("← 戻る" goes back) |
+| "Add row" at the bottom | Add a row (up to 50) |
+| Search bar | Show search results ("← Back" goes back) |
 | Right-click a card or the hero | Show the app's context menu |
 | ☰ button | Show or hide the icon rail |
 
-In the detail window, double-click the preview to play. Click a contact sheet frame to show it in the preview, and double-click it to play from that time. The menu on the preview has thumbnail options: fetch it again automatically, choose a scene, or choose an image. Click outside the window to close it.
+In the detail window, double-click the preview to play. Click a contact sheet frame to show it in the preview, and double-click it to play from that time. The menu on the preview has thumbnail options (Fetch again automatically, Choose a scene, Choose an image). Click outside the window to close it.
 
 ## Settings
 
-Change these under Settings → Skin → Cinema. The labels are shown in Japanese.
+Change these under Settings → Skin → Cinema.
 
 | Setting | What it controls | Default |
 |---|---|---|
-| Color theme (カラーテーマ) | `theater` / `amber` / `neon` | `theater` |
-| Thumbnail size (サムネイルサイズ) | The size of cards in rows and grids (S / M / L) | M |
-| Max items per row (シェルフ最大表示件数) | The upper limit you can set for a row's item count (1–1000) | 200 |
-| Open details with a single click (サムネのシングルクリックで詳細を開く) | A single click opens the details. Double-click no longer plays | Off |
-| Zoom on hover (マウスオーバーでズーム) | Enlarges a card when you hover over it | On |
+| Color theme | `theater` / `amber` / `neon` | `theater` |
+| Thumbnail size | The size of cards in rows and grids (S / M / L) | M |
+| Max items per row | The upper limit you can set for a row's item count (1–1000) | 200 |
+| Open details with a single click on a thumbnail | A single click opens the details. Double-click no longer plays | Off |
+| Zoom on hover | Enlarges a card when you hover over it | On |
 
 Each row and the hero have their own settings, opened with their gear icon:
 
-- Row: name, sort order (date added, play count, last played, file name, rating, random), ascending or descending, and number of items
-- Hero: switch images automatically, seconds between switches, number of items, and the order to show them
-- Both: filter groups. Each group can narrow by type, tag, rating, source, folder, import date, text, and filters added by Extensions. Items that match any group are shown
+- Row: Row name, Sort by (Date added, Play count, Last played, File name, Rating, Random), Descending / Ascending, Number of items
+- Hero: Switch images automatically, Seconds between switches, Number of items, Display order
+- Both: filter groups. Each group can narrow by Type, Tags, Rating, Source, Folder, Import date, Text, and filters added by Extensions. Items that match any group are shown
 
 ## Good to know
 
-- The first rows are "Recently added" (最近追加) and "Most played" (再生回数が多い). You can change or remove them.
+- The first rows are "Recently added" and "Most played". You can change or remove them.
 - With no filter groups, the hero shows recently added items.
 - Rows and hero settings are saved by this skin.
-- The status bar shows a count only while search results or "すべて見る" are open.
-- The skin's screens and settings are in Japanese only for now.
+- The status bar shows a count only while search results or "View all" are open.
 
 ## Source
 

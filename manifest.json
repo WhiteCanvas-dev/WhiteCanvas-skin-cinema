@@ -1,20 +1,23 @@
 {
   "id": "skin-cinema",
   "name": "Cinema",
-  "version": "0.6.4",
+  "version": "0.6.5",
   "minAppVersion": "0.1.0",
   "description": "動画コレクション向け Netflix スタイルスキン",
   "author": "WhiteCanvas",
   "type": "skin",
+  "locales": { "ja": "locales/ja.json", "en": "locales/en.json" },
   "layout": {"iconRail": false, "leftPanel": true, "rightPanel": false},
   "settings": {
     "color_theme": {
       "type": "theme",
       "label": "カラーテーマ",
+      "labelKey": "cinema.settings.colorTheme.label",
       "default": "theater",
       "options": {
         "theater": {
           "label": "シアター",
+          "labelKey": "cinema.settings.colorTheme.theater",
           "vars": {
             "--skin-accent":         "#e53935",
             "--skin-bg-base":        "#0a0a0a",
@@ -27,6 +30,7 @@
         },
         "amber": {
           "label": "アンバー",
+          "labelKey": "cinema.settings.colorTheme.amber",
           "vars": {
             "--skin-accent":         "#ffb300",
             "--skin-bg-base":        "#0a0900",
@@ -39,6 +43,7 @@
         },
         "neon": {
           "label": "ネオン",
+          "labelKey": "cinema.settings.colorTheme.neon",
           "vars": {
             "--skin-accent":         "#00e676",
             "--skin-bg-base":        "#050510",
@@ -55,16 +60,18 @@
       "type": "select",
       "display": "segment",
       "label": "サムネイルサイズ",
+      "labelKey": "cinema.settings.thumbSize.label",
       "default": "m",
       "options": [
-        { "label": "S", "value": "s" },
-        { "label": "M", "value": "m" },
-        { "label": "L", "value": "l" }
+        { "label": "S", "labelKey": "cinema.settings.thumbSize.s", "value": "s" },
+        { "label": "M", "labelKey": "cinema.settings.thumbSize.m", "value": "m" },
+        { "label": "L", "labelKey": "cinema.settings.thumbSize.l", "value": "l" }
       ]
     },
     "shelf_max_items": {
       "type": "number",
       "label": "シェルフ最大表示件数",
+      "labelKey": "cinema.settings.shelfMaxItems.label",
       "default": 200,
       "min": 1,
       "max": 1000
@@ -72,11 +79,13 @@
     "shelf_click_opens_detail": {
       "type": "toggle",
       "label": "サムネのシングルクリックで詳細を開く",
+      "labelKey": "cinema.settings.shelfClickOpensDetail.label",
       "default": false
     },
     "hover_zoom_enabled": {
       "type": "toggle",
       "label": "マウスオーバーでズーム",
+      "labelKey": "cinema.settings.hoverZoomEnabled.label",
       "default": true
     }
   },

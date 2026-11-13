@@ -14,7 +14,8 @@ api.events.onThumbGenerated(function(mediaId) {
 
 function formatDate(iso) {
   if (!iso) return '—'
-  return new Date(iso).toLocaleString('ja-JP', {
+  // 表示言語に合わせた日付の書式にする（日本語のときは以前と同じ ja-JP）
+  return new Date(iso).toLocaleString(api.i18n.locale === 'en' ? 'en-US' : 'ja-JP', {
     year: 'numeric', month: '2-digit', day: '2-digit',
     hour: '2-digit', minute: '2-digit',
   })
@@ -34,9 +35,9 @@ function formatDurationJa(ms) {
   const s = Math.floor(ms / 1000)
   const m = Math.floor(s / 60)
   const h = Math.floor(m / 60)
-  if (h > 0) return `${h}時間${m % 60}分${s % 60}秒`
-  if (m > 0) return `${m}分${s % 60}秒`
-  return `${s}秒`
+  if (h > 0) return api.i18n.t('cinema.duration.hms', { h: h, m: m % 60, s: s % 60 })
+  if (m > 0) return api.i18n.t('cinema.duration.ms', { m: m, s: s % 60 })
+  return api.i18n.t('cinema.duration.s', { s: s })
 }
 
 // タグ入力ロック: カード単位で付与・解除（グローバルリスナーなし）
