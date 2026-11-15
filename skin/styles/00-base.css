@@ -36,27 +36,12 @@
 }
 
 /* ======== バーガーボタン ======== */
-.cinema-burger {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  width: 32px;
-  height: 32px;
-  padding: 0;
+/* バーガーはコアの <icon-rail-toggle>（T199）。大きさ・ホバーは部品の既定のまま、左右の余白と
+   開いているときのアクセント色だけを上書きする（部品の CSS は scoped なのでルートのクラスを前に付ける。skin-architecture §3d） */
+.cinema-root .icon-rail-toggle.cinema-burger {
   margin: 0 4px;
-  background: transparent;
-  border: none;
-  border-radius: 6px;
-  color: var(--skin-text-secondary, #888);
-  cursor: pointer;
-  transition: background 0.15s, color 0.15s;
-  flex-shrink: 0;
 }
-.cinema-burger:hover {
-  background: var(--skin-bg-elevated, #1a1a1a);
-  color: var(--skin-text-primary, #f0f0f0);
-}
-.cinema-burger--open {
+.cinema-root .icon-rail-toggle.cinema-burger.icon-rail-toggle--open {
   background: color-mix(in srgb, var(--skin-accent, #e53935) 15%, transparent);
   color: var(--skin-accent, #e53935);
 }

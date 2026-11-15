@@ -3,13 +3,8 @@
   <!-- ネトフリスタイル固定ナビバー -->
   <tool-bar class="cinema-nav-bar">
     <template v-slot:start>
-      <button class="cinema-burger" :class="{ 'cinema-burger--open': iconRailOpen }" @click="toggleIconRail()" :title="t('cinema.sidePanel')">
-        <svg width="18" height="18" viewBox="0 0 18 18" fill="none">
-          <rect x="2" y="4"    width="14" height="1.5" rx="0.75" fill="currentColor"/>
-          <rect x="2" y="8.25" width="14" height="1.5" rx="0.75" fill="currentColor"/>
-          <rect x="2" y="12.5" width="14" height="1.5" rx="0.75" fill="currentColor"/>
-        </svg>
-      </button>
+      <!-- バーガーはコアの部品（T199）。見た目は styles/00-base.css の .cinema-burger で上書きする -->
+      <icon-rail-toggle class="cinema-burger" />
     </template>
     <template v-slot:end>
       <div class="cinema-searchbar-wrap"><search-bar :available-types="searchAvailableTypes" /></div>
