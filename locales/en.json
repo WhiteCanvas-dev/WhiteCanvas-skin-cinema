@@ -99,5 +99,6 @@
   "cinema.settings.thumbSize.l": "L",
   "cinema.settings.shelfMaxItems.label": "Max items per row",
   "cinema.settings.shelfClickOpensDetail.label": "Open details with a single click on a thumbnail",
-  "cinema.settings.hoverZoomEnabled.label": "Zoom on hover"
+  "cinema.settings.hoverZoomEnabled.label": "Zoom on hover",
+  "cinema.manifest.description": "A Netflix-style skin for video collections."
 }
