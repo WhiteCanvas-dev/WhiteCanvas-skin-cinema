@@ -33,6 +33,66 @@ function metaFilterLabel(token) {
   return m ? api.i18n.t('cinema.filter.metaLabel', { label: m.label, ext: m.extensionName }) : token
 }
 
+// フィルターのグループ 1 つを api.media.search の絞り込みの形にする（列・ヒーロー・設定の件数で共用）。
+// 列とヒーローは、これの配列を filterGroups で渡して 1 回で引く（T230）
+function _groupFilter(g) {
+  const f = {}
+  if (g.mediaType === 'web_bookmark') { f.mediaType = 'web_bookmark'; f.hasDuration = true }
+  else if (g.mediaType)              f.mediaType = g.mediaType
+  if (g.tags?.length)      f.tags      = g.tags
+  if (g.ratingMin != null) f.ratingMin = g.ratingMin
+  if (g.ratingMax != null) f.ratingMax = g.ratingMax
+  if (g.libraryId)         f.libraryId = g.libraryId
+  if (g.folder)            f.folder    = g.folder
+  if (g.text)              f.text      = g.text
+  if (g.date)              f.date      = g.date
+  if (g.metaFilters?.length) f.metaFilters = g.metaFilters
+  return f
+}
+
+// フォルダの候補。api.source.folderList() は直下にファイルを持つフォルダだけを返すので、サブフォルダしか持たない
+// 中間のフォルダ（D:\movie\Test など）が無く、列の設定で選べなかった。祖先をたどって足りない分を補う（T230。folder-tree と同じ）。
+// storagePath は末尾が relPath と一致するので、その手前をソースの接頭辞として使う。補ったフォルダの count は 0（直下のファイル数）
+function _withAncestorFolders(list) {
+  const out = []
+  const seen = new Set()
+  const key = (libraryId, relPath) => libraryId + '\u0000' + relPath.toLowerCase()
+  for (const f of list) seen.add(key(f.libraryId, f.relPath))
+  for (const f of list) {
+    out.push(f)
+    const prefix = f.storagePath.slice(0, f.storagePath.length - f.relPath.length)
+    let rel = f.relPath
+    for (;;) {
+      const idx = Math.max(rel.lastIndexOf('/'), rel.lastIndexOf('\\'))
+      if (idx <= 0) break
+      rel = rel.slice(0, idx)
+      const k = key(f.libraryId, rel)
+      if (seen.has(k)) break
+      seen.add(k)
+      const nameIdx = Math.max(rel.lastIndexOf('/'), rel.lastIndexOf('\\'))
+      out.push({
+        libraryId: f.libraryId, sourceName: f.sourceName,
+        name: nameIdx >= 0 ? rel.slice(nameIdx + 1) : rel,
+        relPath: rel, storagePath: prefix + rel,
+        depth: rel.split(/[\/\\]/).length - 1, count: 0,
+      })
+    }
+  }
+  // ソースごとにパスの順（親が子の前）。候補の並びが入力のたびに揺れないように
+  return out.sort((a, b) => (a.sourceName === b.sourceName
+    ? a.relPath.localeCompare(b.relPath)
+    : String(a.sourceName).localeCompare(String(b.sourceName))))
+}
+// 列に保存するフォルダの値。"<ソースの ID>:<パス>"（空白は %20）にすると、コアがフォルダの境目で引く（folder-tree の folder: と同じ）。
+// 以前はパスだけを保存していて、頭が一致するもの（LIKE 'パス%'）で引くので、movie\Test を選ぶと movie\Test2 も入った。
+// 保存済みのパスだけの値も、コアはそのまま受け付ける
+function _folderValue(f) {
+  return f.libraryId + ':' + f.storagePath.replace(/ /g, '%20')
+}
+function _loadFolderList() {
+  return api.source.folderList().then(list => { folderList.value = _withAncestorFolders(list || []) }).catch(console.error)
+}
+
 // ── ヒーローセクション ──────────────────────────────────────────
 
 const HERO_STORAGE_KEY = 'hero_config_v1'
@@ -41,66 +101,37 @@ const heroConfig = reactive({
   autoRotate: false,
   rotateIntervalSec: 8,
   maxItems: 200,
-  order: 'sequential',    // 'sequential' | 'shuffled' | 'random'
-  itemOrderDir: 'desc',   // 'sequential' モード時の並び順（追加日 降順/昇順）
+  // 表示順（T230 で 2 つにまとめた）:
+  //   'sequential' = 追加日順。取り込み日の itemOrderDir（'desc' 新しい順 / 'asc' 古い順）にアイテム数ぶんを候補にする
+  //   'random'     = ランダム。フィルターに合うもの全体からアイテム数ぶんを無作為に選んで候補にする
+  // どちらも候補を先頭から順に出す。以前の 'shuffled'（候補を並べ替えた順）と 'random'（進む/戻るたびに候補から無作為）は
+  // 候補が追加日順の先頭だけで、ランダムでも新しいものしか出なかった。読み込み時に 'random' に読み替える（_normalizeHeroConfig）
+  order: 'sequential',
+  itemOrderDir: 'desc',
 })
 
 const heroItems   = ref([])
 const heroLoading = ref(false)
-const heroIndex   = ref(Math.floor(Math.random() * 10000)) // 'random' モード用
-const heroPos     = ref(0)                                 // 'sequential' / 'shuffled' モード用
-let _heroOrderSeed = []
+const heroPos     = ref(0)
 let _heroTimer = null
 
 const heroCurrentItem = computed(function() {
   const n = heroItems.value.length
   if (n === 0) return null
-  if (heroConfig.order === 'random') {
-    return heroItems.value[heroIndex.value % n]
-  }
-  const pos = ((heroPos.value % n) + n) % n
-  const idx = _heroOrderSeed[pos] ?? pos
-  return heroItems.value[idx] ?? heroItems.value[pos]
+  return heroItems.value[((heroPos.value % n) + n) % n]
 })
-
-function _shuffleArray(arr) {
-  const a = arr.slice()
-  for (let i = a.length - 1; i > 0; i--) {
-    const j = Math.floor(Math.random() * (i + 1))
-    const tmp = a[i]; a[i] = a[j]; a[j] = tmp
-  }
-  return a
-}
-
-function _rebuildHeroOrder() {
-  const n = heroItems.value.length
-  _heroOrderSeed = Array.from({ length: n }, function(_, i) { return i })
-  if (heroConfig.order === 'shuffled') _heroOrderSeed = _shuffleArray(_heroOrderSeed)
-}
 
 function nextHero() {
   const n = heroItems.value.length
   if (n <= 1) return
-  if (heroConfig.order === 'random') {
-    let idx = Math.floor(Math.random() * n)
-    if (idx === heroIndex.value % n) idx = (idx + 1) % n
-    heroIndex.value = idx
-  } else {
-    heroPos.value = (heroPos.value + 1) % n
-  }
+  heroPos.value = (heroPos.value + 1) % n
   // 手動切替でも自動切替タイマーの残り時間をリセットする
   _startHeroTimer()
 }
 function prevHero() {
   const n = heroItems.value.length
   if (n <= 1) return
-  if (heroConfig.order === 'random') {
-    let idx = Math.floor(Math.random() * n)
-    if (idx === heroIndex.value % n) idx = (idx + n - 1) % n
-    heroIndex.value = idx
-  } else {
-    heroPos.value = (heroPos.value - 1 + n) % n
-  }
+  heroPos.value = (heroPos.value - 1 + n) % n
   _startHeroTimer()
 }
 
@@ -119,9 +150,21 @@ async function _loadHeroConfig() {
   if (raw) {
     try { Object.assign(heroConfig, JSON.parse(raw)) } catch (e) { /* 無視 */ }
   }
+  _normalizeHeroConfig(heroConfig)
+}
+// 表示順と並び順を今の値に揃える（以前の 'shuffled' / 'random' はどちらも 'random' に）
+function _normalizeHeroConfig(c) {
+  c.order = (c.order === 'random' || c.order === 'shuffled') ? 'random' : 'sequential'
+  c.itemOrderDir = c.itemOrderDir === 'asc' ? 'asc' : 'desc'
 }
 async function _saveHeroConfig() {
   await api.storage.set(HERO_STORAGE_KEY, JSON.stringify(heroConfig))
+}
+
+// 候補の選び方: ランダムはフィルターに合うもの全体から無作為に、追加日順は取り込み日の順の先頭から、アイテム数ぶん
+function _heroSort() {
+  if (heroConfig.order === 'random') return { sort: 'random' }
+  return { sort: 'imported', order: heroConfig.itemOrderDir === 'asc' ? 'asc' : 'desc' }
 }
 
 async function _fetchHeroPool() {
@@ -131,36 +174,13 @@ async function _fetchHeroPool() {
     const limit = Math.min(200, Math.max(1, heroConfig.maxItems || 200))
     let result
     if (groups.length > 0) {
-      const sets = await Promise.all(groups.map(function(g) {
-        const f = { limit: limit, sort: 'imported', order: heroConfig.itemOrderDir || 'desc' }
-        if (g.mediaType === 'web_bookmark') { f.mediaType = 'web_bookmark'; f.hasDuration = true }
-        else if (g.mediaType)              f.mediaType = g.mediaType
-        if (g.tags?.length)      f.tags      = g.tags
-        if (g.ratingMin != null) f.ratingMin = g.ratingMin
-        if (g.ratingMax != null) f.ratingMax = g.ratingMax
-        if (g.libraryId)         f.libraryId = g.libraryId
-        if (g.folder)            f.folder    = g.folder
-        if (g.text)              f.text      = g.text
-        if (g.date)              f.date      = g.date
-        if (g.metaFilters?.length) f.metaFilters = g.metaFilters
-        return api.media.search(f)
-      }))
-      const seen = new Set()
-      result = []
-      for (const set of sets) {
-        for (const item of (set || [])) {
-          const key = item.mediaId ?? item.media_id
-          if (!seen.has(key)) { seen.add(key); result.push(item) }
-        }
-      }
-      result = result.slice(0, limit)
+      // 列と同じく、グループは filterGroups で 1 回の検索にまとめる（T230）
+      result = await api.media.search({ ..._heroSort(), limit: limit, filterGroups: groups.map(_groupFilter) })
     } else {
-      result = await api.media.search({ limit: limit, sort: 'imported', order: heroConfig.itemOrderDir || 'desc' }).catch(() => [])
+      result = await api.media.search({ ..._heroSort(), limit: limit }).catch(() => [])
     }
     heroItems.value = result || []
     heroPos.value = 0
-    heroIndex.value = Math.floor(Math.random() * 10000)
-    _rebuildHeroOrder()
   } catch (e) {
     console.error('hero fetch error:', e)
     heroItems.value = []
@@ -448,33 +468,11 @@ async function _fetchShelf(def, opts) {
                libraryId: def.libraryId, tags: def.tags, text: def.text, date: def.date,
                ratingMin: def.ratingMin, ratingMax: def.ratingMax }]
           : [])
-    let items
-    if (groups.length > 0) {
-      const sets = await Promise.all(groups.map(g => {
-        const f = { ...baseFilter }
-        if (g.mediaType === 'web_bookmark') { f.mediaType = 'web_bookmark'; f.hasDuration = true }
-        else if (g.mediaType)              f.mediaType = g.mediaType
-        if (g.tags?.length)      f.tags      = g.tags
-        if (g.ratingMin != null) f.ratingMin = g.ratingMin
-        if (g.ratingMax != null) f.ratingMax = g.ratingMax
-        if (g.libraryId)         f.libraryId = g.libraryId
-        if (g.folder)            f.folder    = g.folder
-        if (g.text)              f.text      = g.text
-        if (g.date)              f.date      = g.date
-        if (g.metaFilters?.length) f.metaFilters = g.metaFilters
-        return api.media.search(f)
-      }))
-      const seen = new Set()
-      items = []
-      for (const set of sets) {
-        for (const item of (set || [])) {
-          const key = item.mediaId ?? item.media_id
-          if (!seen.has(key)) { seen.add(key); items.push(item) }
-        }
-      }
-    } else {
-      items = await api.media.search(baseFilter)
-    }
+    // グループは filterGroups で渡し、どれかに当てはまるものを 1 回の検索でまとめて並べて表示数で切る（T230。
+    // 以前はグループごとに表示数ずつ引いてつないでいたので、2 グループなら最大 2 倍出て、並びもグループの順だった）
+    const items = groups.length > 0
+      ? await api.media.search({ ...baseFilter, filterGroups: groups.map(_groupFilter) })
+      : await api.media.search(baseFilter)
     shelfItems[def.id] = items || []
   } catch (e) {
     console.error('shelf fetch error:', e)
@@ -533,12 +531,18 @@ const folderSuggestions = computed(() => {
   const q = (groupFolderInput.value[gIdx] ?? '').trim().toLowerCase()
   const all = folderList.value
   if (!q) return all.slice(0, 15)
+  // 名前が当たるものを先に、その中では浅いフォルダを先に（15 件で切るので、「Test」と打ったときに Test そのものが
+  // 配下のフォルダに押し出されないように。T230）
+  const rank = f => (f.name.toLowerCase().includes(q) ? 0 : 1)
   return all
     .filter(f =>
       f.relPath.toLowerCase().includes(q) ||
       f.name.toLowerCase().includes(q) ||
       f.sourceName.toLowerCase().includes(q)
     )
+    .map((f, i) => ({ f, i }))
+    .sort((a, b) => rank(a.f) - rank(b.f) || a.f.depth - b.f.depth || a.i - b.i)
+    .map(x => x.f)
     .slice(0, 15)
 })
 
@@ -583,7 +587,7 @@ function _initGroupState(filterGroups) {
   groupActiveFilters.value = filterGroups.map(g => _detectGroupActiveFilters(g))
   groupFolderInput.value   = filterGroups.map(g => {
     if (!g.folder) return ''
-    const match = folderList.value.find(f => f.storagePath === g.folder)
+    const match = folderList.value.find(f => f.storagePath === g.folder || _folderValue(f) === g.folder)
     return match ? match.sourceName + ' > ' + match.relPath.replace(/[\/\\]/g, ' > ') : g.folder
   })
   groupShowPicker.value = filterGroups.map(() => false)
@@ -656,17 +660,7 @@ async function _countGroups() {
   if (!draft?.filterGroups?.length) { groupItemCounts.value = []; return }
   groupItemCounts.value = draft.filterGroups.map(() => null)
   const counts = await Promise.all(draft.filterGroups.map(async (g) => {
-    const f = { limit: 9999 }
-    if (g.mediaType === 'web_bookmark') { f.mediaType = 'web_bookmark'; f.hasDuration = true }
-    else if (g.mediaType) f.mediaType = g.mediaType
-    if (g.folder)           f.folder    = g.folder
-    if (g.libraryId)        f.libraryId = g.libraryId
-    if (g.tags?.length)     f.tags      = g.tags
-    if (g.ratingMin != null) f.ratingMin = g.ratingMin
-    if (g.ratingMax != null) f.ratingMax = g.ratingMax
-    if (g.date)             f.date      = g.date
-    if (g.text)             f.text      = g.text
-    if (g.metaFilters?.length) f.metaFilters = g.metaFilters
+    const f = { limit: 9999, ..._groupFilter(g) }
     const items = await api.media.search(f).catch(() => [])
     return (items ?? []).length
   }))
@@ -764,7 +758,7 @@ function removeGroupFilter(gIdx, key) {
 function selectGroupFolder(f, gIdx) {
   const draft = editingDraft.value
   if (!draft) return
-  draft.filterGroups[gIdx].folder = f.storagePath
+  draft.filterGroups[gIdx].folder = _folderValue(f)
   const fi = [...groupFolderInput.value]
   fi[gIdx] = f.sourceName + ' > ' + f.relPath.replace(/[\/\\]/g, ' > ')
   groupFolderInput.value = fi
@@ -833,8 +827,9 @@ async function saveShelfSettings() {
     heroConfig.autoRotate        = !!updated.autoRotate
     heroConfig.rotateIntervalSec = Math.min(120, Math.max(2, updated.rotateIntervalSec || 8))
     heroConfig.maxItems          = Math.min(200, Math.max(1, updated.maxItems || 200))
-    heroConfig.order             = updated.order || 'sequential'
-    heroConfig.itemOrderDir      = updated.itemOrderDir === 'asc' ? 'asc' : 'desc'
+    heroConfig.order             = updated.order
+    heroConfig.itemOrderDir      = updated.itemOrderDir
+    _normalizeHeroConfig(heroConfig)
     await _saveHeroConfig()
     await _fetchHeroPool()
     closeShelfSettings()
@@ -954,7 +949,7 @@ function endShelfDrag(id, e) {
 loadAllShelves()
 _loadHeroConfig().then(_fetchHeroPool)
 api.source.list().then(list => { sourceList.value = list }).catch(console.error)
-api.source.folderList().then(list => { folderList.value = list }).catch(console.error)
+_loadFolderList()
 _loadAvailableMetaFilters()
 
 // 設定モーダルが開いている間、フィルター変更で件数を自動更新（600ms デバウンス）

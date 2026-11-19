@@ -4,7 +4,7 @@ return {
   // 右クリックメニュー（T158）
   onItemContextMenu,
   // ヒーロー
-  heroIndex, nextHero, prevHero, openHero,
+  nextHero, prevHero, openHero,
   heroItems, heroLoading, heroCurrentItem, openHeroSettings,
   onHeroClick, onHeroDblClick,
   showDetail, toggleDetail, onShelfCardClick, onShelfCardDblClick,

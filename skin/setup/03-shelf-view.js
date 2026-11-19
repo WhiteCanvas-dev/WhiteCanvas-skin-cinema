@@ -88,8 +88,10 @@ async function _doShelfViewFetch(opts) {
 
     let items
     if (groups.length > 0) {
-      const sets = await Promise.all(groups.map(g => {
-        const f = { sort: def.sort, order: shelfViewOrder.value, limit: 500 }
+      // グループは filterGroups で 1 回の検索にまとめ、並べてから 500 件で切る（T230。以前はグループごとに 500 件ずつ引いて
+      // つないでいたので、並びがグループの順だった）
+      const filterGroups = groups.map(g => {
+        const f = {}
         // mediaType: グループ優先（絞り込みクエリは後述 mediaTypeAnd で AND）
         if (g.mediaType === 'web_bookmark') { f.mediaType = 'web_bookmark'; f.hasDuration = true }
         else if (g.mediaType)              f.mediaType = g.mediaType
@@ -112,17 +114,10 @@ async function _doShelfViewFetch(opts) {
         else if (g.date)  f.date = g.date
         const textParts = [g.text, parsed.text].filter(Boolean)
         if (textParts.length) f.text = textParts.join(' ')
-        return api.media.search(f)
-      }))
-      // グループ結果をマージ（media_id で重複除去）
-      const seen = new Set()
-      items = []
-      for (const set of sets) {
-        for (const item of (set || [])) {
-          const key = item.mediaId ?? item.media_id
-          if (!seen.has(key)) { seen.add(key); items.push(item) }
-        }
-      }
+        if (g.metaFilters?.length) f.metaFilters = g.metaFilters
+        return f
+      })
+      items = await api.media.search({ sort: def.sort, order: shelfViewOrder.value, limit: 500, filterGroups })
     } else {
       // グループもフィルターもない場合は絞り込みクエリのみ適用
       const f = { sort: def.sort, order: shelfViewOrder.value, limit: 500 }
@@ -182,6 +177,8 @@ api.events.onLibraryChanged(function () {
   _libraryChangedTimer = setTimeout(function () {
     _libraryChangedTimer = null
     for (const def of shelfDefs.value) _fetchShelf(def, { silent: true })
+    // 新しいフォルダが増えたら、列の設定のフォルダの候補にも出す（T230）
+    _loadFolderList()
     if (shelfViewId.value) _doShelfViewFetch({ silent: true })
     if (searchQuery.value) _doSearch(_buildSearchParams(skinTextQuery.value, skinFilters.value), { silent: true })
   }, 400)

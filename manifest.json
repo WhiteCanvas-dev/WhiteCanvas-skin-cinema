@@ -1,7 +1,7 @@
 {
   "id": "skin-cinema",
   "name": "Cinema",
-  "version": "0.6.7",
+  "version": "0.6.8",
   "minAppVersion": "0.1.0",
   "description": "動画コレクション向け Netflix スタイルスキン",
   "descriptionKey": "cinema.manifest.description",

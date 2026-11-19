@@ -48,8 +48,8 @@ Change these under Settings → Skin → Cinema.
 Each row and the hero have their own settings, opened with their gear icon:
 
 - Row: Row name, Sort by (Date added, Play count, Last played, File name, Rating, Random), Descending / Ascending, Number of items
-- Hero: Switch images automatically, Seconds between switches, Number of items, Display order
-- Both: filter groups. Each group can narrow by Type, Tags, Rating, Source, Folder, Import date, Text, and filters added by Extensions. Items that match any group are shown
+- Hero: Switch images automatically, Seconds between switches, Number of items, Display order (Date added: the number of items by import date, newest or oldest first. Random: the number of items picked at random from everything that matches the filters)
+- Both: filter groups. Each group can narrow by Type, Tags, Rating, Source, Folder, Import date, Text, and filters added by Extensions. Items that match any group are shown in the list's sort order, up to the item count. You can also pick a folder that only holds subfolders; everything under it is shown
 
 ## Good to know
 
