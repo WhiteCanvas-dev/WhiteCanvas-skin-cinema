@@ -57,6 +57,7 @@ Each row and the hero have their own settings, opened with their gear icon:
 - With no filter groups, the hero shows recently added items.
 - Rows and hero settings are saved by this skin.
 - The status bar shows a count only while search results or "View all" are open.
+- In search results and "View all", the header lets you change the sort (Date added, Play count, Last played, File name, Rating, Random) and descending / ascending. "View all" starts with the list's sort, and changing it there does not change the list. Random has no descending / ascending.
 
 ## Source
 

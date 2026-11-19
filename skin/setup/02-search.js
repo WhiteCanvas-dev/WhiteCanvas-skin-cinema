@@ -6,6 +6,17 @@ const searchQuery   = ref('')
 const searchResults = ref([])
 const searchLoading = ref(false)
 const searchOrder   = ref('desc')
+// 並び替え（T232）。検索結果は取り込み日から。ランダムのときは降順 / 昇順を出さない
+const searchSort    = ref('imported')
+// 検索結果・「すべて見る」の見出しで選べる並び替え（列の設定の並び替えと同じ 6 つ。値は api.media.search の sort）
+const VIEW_SORT_OPTIONS = [
+  { value: 'imported',    labelKey: 'cinema.edit.sortImported' },
+  { value: 'view_count',  labelKey: 'cinema.edit.sortViewCount' },
+  { value: 'last_viewed', labelKey: 'cinema.edit.sortLastViewed' },
+  { value: 'name',        labelKey: 'cinema.edit.sortName' },
+  { value: 'rating',      labelKey: 'cinema.edit.sortRating' },
+  { value: 'random',      labelKey: 'cinema.edit.sortRandom' },
+]
 let _searchTimer    = null
 
 // スキン起動時に存在するタイプを確認（グローバル：検索前のトップページで使用）
@@ -102,7 +113,7 @@ async function _doSearch(params, opts) {
   try {
     const req = {
       // mediaType は manifest.mediaFilter から自動適用（has_video）— ここでは不要
-      sort: 'imported',
+      sort: searchSort.value,
       order: searchOrder.value,
       limit: 200,
     }
@@ -125,6 +136,11 @@ async function _doSearch(params, opts) {
   }
 }
 
+function setSearchSort(value) {
+  searchSort.value = value
+  // watch が searchSort の変化を検知して自動再検索する
+}
+
 function toggleSearchOrder() {
   searchOrder.value = searchOrder.value === 'desc' ? 'asc' : 'desc'
   // watch が searchOrder の変化を検知して自動再検索するため個別呼び出し不要
@@ -140,7 +156,7 @@ function clearSearch() {
 // tab.query と tab.filters の変化をリアクティブに監視
 // skinFilters は addFilter が push でインプレース変更するため deep: true が必要
 watch(
-  [skinFilters, skinTextQuery, searchOrder],
+  [skinFilters, skinTextQuery, searchOrder, searchSort],
   ([filters, text]) => {
     const hasContent = text || filters.length > 0
     if (!hasContent) {

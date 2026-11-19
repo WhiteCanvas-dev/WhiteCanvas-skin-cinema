@@ -172,8 +172,9 @@ function _vsDoInit() {
   vsMount(scrollEl, gridEl, getCount)
 }
 
-// サイズ → ホバー拡大倍率マップ（カードが小さいほど拡大率を上げる）
-const _VS_HOVER_SCALE_MAP = { s: 1.4, m: 1.25, l: 1.3 }
+// サイズ → ホバー拡大倍率マップ（カードが小さいほど拡大率を上げる）。T232 で全体に下げた（以前は s 1.4・m 1.25・l 1.3 で、
+// 拡大しすぎて周りのカードを大きく隠していた。l が m より大きかったのもそろえた）
+const _VS_HOVER_SCALE_MAP = { s: 1.2, m: 1.15, l: 1.1 }
 // サイズ → ホバーパネル基準フォントサイズ（px）
 const _VS_PANEL_FS_MAP   = { s: 10, m: 12, l: 14 }
 // サイズ → アクションボタン拡大係数
@@ -188,7 +189,7 @@ watchEffect(() => {
   const size     = skinSettings.thumb_size
   const cardW    = _VS_SIZE_MAP[size] ?? 260
   // マウスオーバーズームが OFF の場合は倍率 1（拡大なし）にする
-  const scale    = skinSettings.hover_zoom_enabled === false ? 1 : (_VS_HOVER_SCALE_MAP[size] ?? 1.7)
+  const scale    = skinSettings.hover_zoom_enabled === false ? 1 : (_VS_HOVER_SCALE_MAP[size] ?? 1.15)
   const panelFs  = _VS_PANEL_FS_MAP[size] ?? 9
   const btnScale = _VS_BTN_SCALE_MAP[size] ?? 1.0
   const root     = document.querySelector(`[data-tab-id="${api.currentTabId}"]`)

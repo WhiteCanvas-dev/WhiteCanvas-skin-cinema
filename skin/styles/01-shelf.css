@@ -102,6 +102,33 @@
 .cinema-shelf-view-filter + .cinema-sort-order-btn {
   margin-left: 8px;
 }
+/* 検索結果・「すべて見る」の見出しの並び替え（T232）。選択とボタンを右端にまとめる */
+.cinema-view-sort {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-left: auto;
+  flex-shrink: 0;
+}
+.cinema-shelf-view-filter + .cinema-view-sort {
+  margin-left: 8px;
+}
+.cinema-view-sort .cinema-sort-order-btn {
+  margin-left: 0;
+}
+.cinema-view-sort__select {
+  font-size: 12px;
+  color: var(--skin-text-primary, #f0f0f0);
+  background: rgba(255,255,255,0.06);
+  border: 1px solid rgba(255,255,255,0.12);
+  border-radius: 5px;
+  cursor: pointer;
+  padding: 4px 8px;
+}
+.cinema-view-sort__select option {
+  background: var(--skin-bg-elevated, #111);
+  color: var(--skin-text-primary, #f0f0f0);
+}
 .cinema-sort-order-btn:hover {
   color: var(--skin-text-primary, #f0f0f0);
   background: rgba(255,255,255,0.11);
@@ -249,7 +276,7 @@
 .cinema-shelf__card.cinema-card--locked,
 .cinema-search-item.cinema-card--freeze-hover,
 .cinema-search-item.cinema-card--locked {
-  transform: scale(var(--cinema-shelf-hover-scale, 1.7));
+  transform: scale(var(--cinema-shelf-hover-scale, 1.15));
   box-shadow: 0 16px 48px rgba(0, 0, 0, 0.85);
   z-index: 100 !important;
   transition: transform 0.2s cubic-bezier(0.25, 0.46, 0.45, 0.94) 0.12s,
@@ -279,7 +306,7 @@
   transition: transform 0.2s cubic-bezier(0.25, 0.46, 0.45, 0.94) 0.12s,
               box-shadow 0.2s ease 0.18s,
               z-index 0s linear 0.12s;
-  transform: scale(var(--cinema-shelf-hover-scale, 1.7));
+  transform: scale(var(--cinema-shelf-hover-scale, 1.15));
   box-shadow: 0 16px 48px rgba(0, 0, 0, 0.85);
   z-index: 25;
 }

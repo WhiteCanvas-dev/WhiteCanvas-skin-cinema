@@ -5,6 +5,8 @@ const shelfViewLabel   = ref('')
 const shelfViewItems   = ref([])
 const shelfViewLoading = ref(false)
 const shelfViewOrder   = ref('desc')
+// 並び替え（T232）。開いたときは列の並び替え。ここで変えても列の設定は変えない（この画面の中だけ）
+const shelfViewSort    = ref('imported')
 const shelfViewFilter  = ref('')
 let   _shelfViewDef    = null
 let   _shelfViewFilterTimer = null
@@ -117,10 +119,10 @@ async function _doShelfViewFetch(opts) {
         if (g.metaFilters?.length) f.metaFilters = g.metaFilters
         return f
       })
-      items = await api.media.search({ sort: def.sort, order: shelfViewOrder.value, limit: 500, filterGroups })
+      items = await api.media.search({ sort: shelfViewSort.value, order: shelfViewOrder.value, limit: 500, filterGroups })
     } else {
       // グループもフィルターもない場合は絞り込みクエリのみ適用
-      const f = { sort: def.sort, order: shelfViewOrder.value, limit: 500 }
+      const f = { sort: shelfViewSort.value, order: shelfViewOrder.value, limit: 500 }
       if (parsed.source)         f.source    = parsed.source
       if (parsed.folder)         f.folder    = parsed.folder
       if (parsed.tags?.length)   f.tags      = parsed.tags
@@ -145,6 +147,7 @@ async function openShelfView(def) {
   shelfViewId.value      = def.id
   shelfViewLabel.value   = def.label
   shelfViewOrder.value   = def.order || 'desc'
+  shelfViewSort.value    = def.sort || 'imported'
   shelfViewFilter.value  = ''
   shelfViewItems.value   = []
   await _doShelfViewFetch()
@@ -153,6 +156,11 @@ async function openShelfView(def) {
 function closeShelfView() {
   shelfViewId.value     = null
   shelfViewFilter.value = ''
+}
+
+function setShelfViewSort(value) {
+  shelfViewSort.value = value
+  _doShelfViewFetch()
 }
 
 function toggleShelfViewOrder() {

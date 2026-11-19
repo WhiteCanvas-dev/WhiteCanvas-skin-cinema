@@ -28,9 +28,14 @@
               <button class="cinema-shelf-view-back-btn" @click="clearSearch()">{{ t('cinema.back') }}</button>
               <span class="cinema-search-results__title">{{ t('cinema.searchResultsTitle', { query: searchQuery }) }}</span>
               <span v-if="!searchLoading" class="cinema-search-results__count">{{ t('cinema.count', { count: searchResults.length }) }}</span>
-              <button class="cinema-sort-order-btn" @click="toggleSearchOrder()">
-                {{ searchOrder === 'desc' ? t('cinema.sortDesc') : t('cinema.sortAsc') }}
-              </button>
+              <div class="cinema-view-sort">
+                <select class="cinema-view-sort__select" :value="searchSort" :title="t('cinema.edit.sort')" @change="setSearchSort($event.target.value)">
+                  <option v-for="o in VIEW_SORT_OPTIONS" :key="o.value" :value="o.value">{{ t(o.labelKey) }}</option>
+                </select>
+                <button v-if="searchSort !== 'random'" class="cinema-sort-order-btn" @click="toggleSearchOrder()">
+                  {{ searchOrder === 'desc' ? t('cinema.sortDesc') : t('cinema.sortAsc') }}
+                </button>
+              </div>
             </div>
             <div v-if="searchLoading" class="cinema-search-results__loading">{{ t('cinema.loading') }}</div>
             <div v-else-if="searchResults.length === 0" class="cinema-search-results__empty">{{ t('cinema.searchEmpty') }}</div>
@@ -101,9 +106,14 @@
                   @update:model-value="onShelfViewFilterUpdate($event)"
                 />
               </div>
-              <button class="cinema-sort-order-btn" @click="toggleShelfViewOrder()">
-                {{ shelfViewOrder === 'desc' ? t('cinema.sortDesc') : t('cinema.sortAsc') }}
-              </button>
+              <div class="cinema-view-sort">
+                <select class="cinema-view-sort__select" :value="shelfViewSort" :title="t('cinema.edit.sort')" @change="setShelfViewSort($event.target.value)">
+                  <option v-for="o in VIEW_SORT_OPTIONS" :key="o.value" :value="o.value">{{ t(o.labelKey) }}</option>
+                </select>
+                <button v-if="shelfViewSort !== 'random'" class="cinema-sort-order-btn" @click="toggleShelfViewOrder()">
+                  {{ shelfViewOrder === 'desc' ? t('cinema.sortDesc') : t('cinema.sortAsc') }}
+                </button>
+              </div>
             </div>
             <div v-if="shelfViewLoading" class="cinema-search-results__loading">{{ t('cinema.loading') }}</div>
             <div v-else-if="shelfViewItems.length === 0" class="cinema-search-results__empty">{{ t('cinema.noVideos') }}</div>
