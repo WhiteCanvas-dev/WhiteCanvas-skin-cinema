@@ -20,6 +20,8 @@ return {
   // シェルフ
   shelfDefs, shelfItems, shelfLoading,
   addShelf, removeShelf, refreshShelf,
+  // 列の並び替え（T240）
+  shelfDrag, onShelfGripPointerDown, onShelfGripKeydown, shelfDropMark,
   // シェルフ設定モーダル（ヒーロー設定モーダルと共用）
   editingId, editingDraft, editingIsHero,
   openShelfSettings, closeShelfSettings, saveShelfSettings,

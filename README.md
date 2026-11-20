@@ -26,6 +26,7 @@ A skin for video collections in the style of a streaming service. A large hero i
 | Gear in the hero | Choose what the hero shows |
 | "View all ›" next to a row name | Show every item in that row as a grid |
 | Reload / gear / remove icons on a row | Reload the row / set up the row / remove the row |
+| Drag ⠿ on a row header up or down | Change the order of the rows (the ↑ / ↓ keys also work, Esc cancels, and the order is saved) |
 | "Add row" at the bottom | Add a row (up to 50) |
 | Search bar | Show search results ("← Back" goes back) |
 | Right-click a card or the hero | Show the app's context menu |

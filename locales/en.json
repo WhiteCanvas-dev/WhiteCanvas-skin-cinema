@@ -14,6 +14,7 @@
   "cinema.viewAll": "View all ›",
   "cinema.reload": "Reload",
   "cinema.shelfSettings": "Row settings",
+  "cinema.reorderShelf": "Drag to reorder (or use the ↑ / ↓ keys)",
   "cinema.removeShelf": "Remove row",
   "cinema.shelfLimit": "Row limit reached ({max} rows)",
   "cinema.addShelf": "Add row",

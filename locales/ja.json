@@ -14,6 +14,7 @@
   "cinema.viewAll": "すべて見る ›",
   "cinema.reload": "再読み込み",
   "cinema.shelfSettings": "列の設定",
+  "cinema.reorderShelf": "ドラッグで並び替え（↑ / ↓ キーでも動かせます）",
   "cinema.removeShelf": "列を削除",
   "cinema.shelfLimit": "列の上限に達しました（{max}列）",
   "cinema.addShelf": "列を追加",

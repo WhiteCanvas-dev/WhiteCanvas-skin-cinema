@@ -160,6 +160,32 @@
   border-color: #444;
   color: var(--skin-text-primary, #f0f0f0);
 }
+/* 並び替えのつまみ（T240）。押している間はつかんだ形 */
+.cinema-shelf__grip { cursor: grab; touch-action: none; }
+.cinema-shelf__grip:active { cursor: grabbing; }
+/* ドラッグ中の列は薄く・ボタン群は出したまま。差し込む位置は列の上か下に線（列のすき間の真ん中あたり） */
+.cinema-shelf--dragging { opacity: 0.45; }
+/* ドラッグ中は一覧のどこでもつかんだカーソル・カードのホバーの拡大や文字の選択を出さない */
+.cinema-shelf-list--reordering, .cinema-shelf-list--reordering * { cursor: grabbing !important; user-select: none; }
+.cinema-shelf-list--reordering .cinema-shelf__card { pointer-events: none; }
+.cinema-shelf--dragging .cinema-shelf__header-actions { opacity: 1; }
+/* 線を出す列は前に出す（後ろの列・「列を追加」のボタンに線が隠れないように） */
+.cinema-shelf--drop-before,
+.cinema-shelf--drop-after { z-index: 2; }
+.cinema-shelf--drop-before::before,
+.cinema-shelf--drop-after::after {
+  content: "";
+  position: absolute;
+  left: 24px;
+  right: 24px;
+  height: 3px;
+  border-radius: 2px;
+  background: var(--skin-accent, #e50914);
+  z-index: 5;
+  pointer-events: none;
+}
+.cinema-shelf--drop-before::before { top: 0; }
+.cinema-shelf--drop-after::after { bottom: 0; }
 .cinema-shelf__icon-btn--remove:hover {
   color: #f87171;
   border-color: #633;

@@ -169,7 +169,7 @@
           </div>
 
           <!-- 通常: ヒーロー + シェルフ一覧（縦スクロール） -->
-          <div v-else class="cinema-shelf-list">
+          <div v-else class="cinema-shelf-list" :class="{ 'cinema-shelf-list--reordering': shelfDrag && shelfDrag.active }">
 
             <!-- ヒーローセクション -->
             <div v-if="heroCurrentItem" class="cinema-hero" @click="onHeroClick()" @dblclick="onHeroDblClick()" @contextmenu.prevent="onItemContextMenu(heroCurrentItem, $event)">
@@ -211,7 +211,10 @@
             <div v-else-if="heroLoading" class="cinema-hero cinema-hero--empty">{{ t('cinema.loading') }}</div>
 
             <!-- 各シェルフ -->
-            <div v-for="def in shelfDefs" :key="def.id" class="cinema-shelf" :data-shelf-id="def.id">
+            <div v-for="def in shelfDefs" :key="def.id" class="cinema-shelf" :data-shelf-id="def.id"
+                 :class="{ 'cinema-shelf--dragging': shelfDrag && shelfDrag.active && shelfDrag.id === def.id,
+                           'cinema-shelf--drop-before': shelfDropMark(def) === 'before',
+                           'cinema-shelf--drop-after': shelfDropMark(def) === 'after' }">
               <div class="cinema-shelf__scroll-area">
 
                 <!-- ヘッダー: ラベル + 歯車 + リフレッシュ -->
@@ -222,6 +225,15 @@
                     <button class="cinema-shelf__view-all-btn" @click.stop="openShelfView(def)">{{ t('cinema.viewAll') }}</button>
                   </div>
                   <div class="cinema-shelf__header-actions">
+                    <!-- 並び替えのつまみ（T240）。列が 2 つ以上のときだけ -->
+                    <button v-if="shelfDefs.length > 1" class="cinema-shelf__icon-btn cinema-shelf__grip" :title="t('cinema.reorderShelf')"
+                            @pointerdown="onShelfGripPointerDown(def, $event)" @keydown="onShelfGripKeydown(def, $event)">
+                      <svg width="14" height="14" viewBox="0 0 20 20" fill="currentColor">
+                        <circle cx="7" cy="4" r="1.6"/><circle cx="13" cy="4" r="1.6"/>
+                        <circle cx="7" cy="10" r="1.6"/><circle cx="13" cy="10" r="1.6"/>
+                        <circle cx="7" cy="16" r="1.6"/><circle cx="13" cy="16" r="1.6"/>
+                      </svg>
+                    </button>
                     <button class="cinema-shelf__icon-btn" :title="t('cinema.reload')" @click="refreshShelf(def.id)">
                       <svg width="14" height="14" viewBox="0 0 20 20" fill="none">
                         <path d="M4 10a6 6 0 1 0 1.5-3.9" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>
