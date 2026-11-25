@@ -52,6 +52,7 @@
   "cinema.hero.autoRotate": "Switch images automatically",
   "cinema.hero.rotateInterval": "Seconds between switches",
   "cinema.hero.playPreview": "Preview videos (muted)",
+  "cinema.hero.previewLoop": "Loop the preview",
   "cinema.hero.maxItems": "Number of items",
   "cinema.hero.order": "Display order",
   "cinema.hero.orderSequential": "Date added",

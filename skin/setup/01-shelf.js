@@ -137,6 +137,8 @@ const heroConfig = reactive({
   rotateIntervalSec: 8,
   // 出ている動画を無音でプレビューする（T292。既定はオン）。自動切替がオンなら切り替えまでの秒数ぶん、オフなら 5 秒をくり返す
   playPreview: true,
+  // 自動切替がオフのとき、5 秒のプレビューをくり返すか（T294。既定はくり返す）。くり返さないなら 1 回流して絵に戻る
+  previewLoop: true,
   maxItems: 200,
   // 表示順:
   //   'sequential' = 追加日順。取り込み日の itemOrderDir（'desc' 新しい順 / 'asc' 古い順）の先頭からアイテム数ぶんを順に出す
@@ -232,10 +234,14 @@ function prevHero() {
 
 // ヒーローのプレビュー（T292）。流すか・何秒流すか。詳細を開いている間は流さない（詳細の下で動き続けないように）
 const heroPreviewOn = computed(() => heroConfig.playPreview && !showDetail.value)
-// 自動切替がオンなら切り替えまでの秒数ぶん（その間に次へ移る）、オフなら 5 秒をくり返す（ユーザーと決めた）
+// 自動切替がオンなら切り替えまでの秒数 + 1 秒（その間に次へ移る）、オフなら 5 秒（ユーザーと決めた）。
+// + 1 秒: 切り替えまでの時間はヒーローが切り替わり終えてから測るが、プレビューは動画が出るまで遅れて始まるので、
+// 同じ長さだと切り替わる前に頭へ戻って見えた（T294）
 const heroPreviewSeconds = computed(() => heroConfig.autoRotate
-  ? Math.min(120, Math.max(2, heroConfig.rotateIntervalSec || 8))
+  ? Math.min(120, Math.max(2, heroConfig.rotateIntervalSec || 8)) + 1
   : 5)
+// くり返すか。自動切替がオンなら次へ移るのでくり返してよい（流し終える前に切り替わる）。オフなら設定に従う（T294）
+const heroPreviewLoop = computed(() => heroConfig.autoRotate || heroConfig.previewLoop)
 
 function _stopHeroTimer() {
   if (_heroTimer) { clearTimeout(_heroTimer); _heroTimer = null }
@@ -264,6 +270,7 @@ async function _loadHeroConfig() {
 function _normalizeHeroConfig(c) {
   // 以前の版で保存した設定には無いので、無ければオン（ユーザーと決めた既定）
   c.playPreview = c.playPreview !== false
+  c.previewLoop = c.previewLoop !== false
   c.order = (c.order === 'random' || c.order === 'shuffled') ? 'random' : 'sequential'
   c.itemOrderDir = c.itemOrderDir === 'asc' ? 'asc' : 'desc'
 }
@@ -645,6 +652,7 @@ function openHeroSettings() {
     autoRotate:        heroConfig.autoRotate,
     rotateIntervalSec: heroConfig.rotateIntervalSec,
     playPreview:       heroConfig.playPreview,
+    previewLoop:       heroConfig.previewLoop,
     maxItems:          heroConfig.maxItems,
     order:             heroConfig.order,
     itemOrderDir:      heroConfig.itemOrderDir,
@@ -827,6 +835,7 @@ async function saveShelfSettings() {
     heroConfig.autoRotate        = !!updated.autoRotate
     heroConfig.rotateIntervalSec = Math.min(120, Math.max(2, updated.rotateIntervalSec || 8))
     heroConfig.playPreview       = updated.playPreview !== false
+    heroConfig.previewLoop       = updated.previewLoop !== false
     heroConfig.maxItems          = Math.min(200, Math.max(1, updated.maxItems || 200))
     heroConfig.order             = updated.order
     heroConfig.itemOrderDir      = updated.itemOrderDir

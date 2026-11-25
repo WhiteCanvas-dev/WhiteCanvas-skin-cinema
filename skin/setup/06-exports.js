@@ -7,7 +7,7 @@ return {
   nextHero, prevHero, openHero,
   heroItems, heroLoading, heroCurrentItem, openHeroSettings,
   // ヒーローのプレビュー（T292）
-  heroPreviewOn, heroPreviewSeconds,
+  heroPreviewOn, heroPreviewSeconds, heroPreviewLoop,
   // 詳細の大きな画像のプレビュー（T292）
   detailPreviewOn, detailPreviewStart,
   onHeroClick, onHeroDblClick,

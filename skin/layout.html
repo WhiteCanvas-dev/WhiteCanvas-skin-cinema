@@ -197,6 +197,7 @@
                     :media-id="heroCurrentItem.media_id"
                     :media-type="heroCurrentItem.media_type"
                     :seconds="heroPreviewSeconds"
+                    :loop="heroPreviewLoop"
                   />
                 </div>
               </Transition>
@@ -528,6 +529,15 @@
             <label class="cinema-settings-label">{{ t('cinema.hero.playPreview') }}</label>
             <label class="cinema-settings-toggle">
               <input type="checkbox" v-model="editingDraft.playPreview" />
+              <span class="cinema-settings-toggle__track"></span>
+            </label>
+          </div>
+
+          <!-- 自動切替がオフのとき、5 秒のプレビューをくり返すか（T294）。くり返さないなら 1 回流して絵に戻る -->
+          <div class="cinema-settings-row" v-if="editingDraft.playPreview && !editingDraft.autoRotate">
+            <label class="cinema-settings-label">{{ t('cinema.hero.previewLoop') }}</label>
+            <label class="cinema-settings-toggle">
+              <input type="checkbox" v-model="editingDraft.previewLoop" />
               <span class="cinema-settings-toggle__track"></span>
             </label>
           </div>
