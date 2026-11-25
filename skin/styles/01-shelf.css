@@ -572,3 +572,15 @@
   color: var(--skin-accent, #e53935);
   background: rgba(229, 57, 53, 0.06);
 }
+
+/* マウスを乗せたときのプレビュー（T272）の枠。サムネイル（16:9）の範囲に重ねる。
+   <hover-preview> はこの枠へのマウスの出入りを見るので、枠はマウスを受ける（クリックはカードまで伝わる） */
+.cinema-card-preview {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  aspect-ratio: 16 / 9;
+  border-radius: 5px 5px 0 0;
+  overflow: hidden;
+}

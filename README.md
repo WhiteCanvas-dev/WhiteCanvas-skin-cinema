@@ -30,6 +30,7 @@ A skin for video collections in the style of a streaming service. A large hero i
 | "Add row" at the bottom | Add a row (up to 50) |
 | Search bar | Show search results ("← Back" goes back) |
 | Right-click a card or the hero | Show the app's context menu |
+| Hover over a video card | Previews (plays a few seconds without sound) or cycles the contact sheet, following the app setting (General → Display → Hover preview) |
 | ☰ button | Show or hide the icon rail |
 
 "View all" shows everything that matches (you can lower this with the row's "View all" limit). Items are loaded as you scroll, so it opens quickly even with tens of thousands of items. The header row ("← Back") stays at the top while you scroll.

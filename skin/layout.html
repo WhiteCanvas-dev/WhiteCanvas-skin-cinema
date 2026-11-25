@@ -61,6 +61,7 @@
                     draggable="false"
                     loading="lazy"
                   />
+                  <div class="cinema-card-preview"><hover-preview :media-id="item.media_id" :media-type="item.media_type" /></div>
                   <div class="cinema-search-item__hover-info">
                     <p class="cinema-search-item__hover-title">{{ item.filename.replace(/\.[^/.]+$/, '') }}</p>
                     <div class="cinema-search-item__hover-body">
@@ -145,6 +146,7 @@
                     draggable="false"
                     loading="lazy"
                   />
+                  <div class="cinema-card-preview"><hover-preview :media-id="item.media_id" :media-type="item.media_type" /></div>
                   <div class="cinema-search-item__hover-info">
                     <p class="cinema-search-item__hover-title">{{ item.filename.replace(/\.[^/.]+$/, '') }}</p>
                     <div class="cinema-search-item__hover-body">
@@ -287,6 +289,8 @@
                       @focusout="onCardFocusOut($event)"
                     >
                       <img :src="'http://thumb.localhost/media/' + item.media_id + '?v=' + thumbVersion(item.media_id)" class="cinema-shelf__thumb" loading="lazy" />
+                      <!-- マウスを乗せたときのプレビュー（T272。本体の一覧と同じ部品。見せ方は本体の設定に従う） -->
+                      <div class="cinema-card-preview"><hover-preview :media-id="item.media_id" :media-type="item.media_type" /></div>
                       <p class="cinema-shelf__title">{{ item.filename.replace(/\.[^/.]+$/, '') }}</p>
                       <div class="cinema-shelf__hover-info" @click.stop>
                         <p class="cinema-shelf__hover-title">{{ item.filename.replace(/\.[^/.]+$/, '') }}</p>
