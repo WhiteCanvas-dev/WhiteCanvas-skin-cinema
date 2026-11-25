@@ -24,12 +24,15 @@
 }
 
 /* パネル本体 */
+/* 窓の幅の 8 割・高さは画面の 86% で固定（T269。以前は 760px まで）。中は縦スクロールしない:
+   プレビューが残りの高さを使い、シートと情報の欄は高さを詰める。窓がとても小さいときだけスクロールする。
+   後ろの暗い幕との境目が分かるよう、薄い枠を付ける（色は文字色から作るので、どのカラーテーマでも見える） */
 .cinema-detail-panel {
   position: relative;
-  width: 100%;
-  max-width: 760px;
-  max-height: 90vh;
+  width: 80%;
+  height: 86vh;
   border-radius: 10px;
+  border: 1px solid color-mix(in srgb, var(--skin-text-primary, #f0f0f0) 18%, transparent);
   background: var(--skin-bg-surface, #1c1c24);
   box-shadow: 0 32px 80px rgba(0, 0, 0, 0.9);
   overflow-y: auto;
@@ -67,20 +70,31 @@
 /* プレビュー画像: 画面内に収まるよう高さを制限 */
 .cinema-detail-preview {
   position: relative;
-  width: 100%;
-  max-height: 38vh;
-  overflow: hidden;
-  border-radius: 10px 10px 0 0;
-  background: #000;
+  /* 箱の高さから、シートと情報の欄を引いた残りを使う（基準を 0 にして、画像の元の大きさに引っ張られないように）。
+     箱の縁まで広げず、周りに余白を取る（ユーザーが試して） */
+  flex: 1 1 0;
+  min-height: 200px;
+  margin: 18px 20px 4px;
   display: flex;
   align-items: center;
   justify-content: center;
 }
+/* 画像の大きさに合わせた枠。縦長は高さいっぱい、横長は幅いっぱいで、余りに黒い帯を出さない（ユーザーが試して。T269。
+   以前は欄の全体を黒く塗っていて、横長でも左右に帯が見えた） */
+.cinema-detail-preview-frame {
+  position: relative;
+  display: flex;
+  height: 100%;
+  max-width: 100%;
+}
 .cinema-detail-preview-img {
   display: block;
-  width: 100%;
-  max-height: 38vh;
+  height: 100%;
+  width: auto;
+  max-width: 100%;
+  /* 幅で頭打ちになったとき（欄より横長の画像）も縦横の比を保つ。余る上下は透明で、帯は出ない */
   object-fit: contain;
+  border-radius: 8px;
 }
 /* プレビュー上の再生ボタン */
 .cinema-detail-play-btn {
@@ -104,87 +118,6 @@
   background: #fff;
   transform: scale(1.08);
 }
-/* この動画の操作メニュー（サムネ再取得・シーンから選択・画像から選ぶ） */
-.cinema-detail-menu-wrap {
-  position: absolute;
-  bottom: 12px;
-  right: 14px;
-}
-.cinema-detail-regen-btn {
-  width: 34px;
-  height: 34px;
-  border-radius: 50%;
-  background: rgba(0, 0, 0, 0.55);
-  border: 1px solid rgba(255, 255, 255, 0.25);
-  cursor: pointer;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  color: rgba(255, 255, 255, 0.85);
-  padding: 0;
-  transition: background 0.15s, transform 0.15s, opacity 0.15s;
-}
-.cinema-detail-regen-btn:hover {
-  background: rgba(0, 0, 0, 0.8);
-  color: #fff;
-  transform: scale(1.08);
-}
-.cinema-detail-regen-btn.is-loading {
-  opacity: 0.5;
-  cursor: default;
-  animation: cinema-regen-spin 0.9s linear infinite;
-}
-@keyframes cinema-regen-spin {
-  from { transform: rotate(0deg); }
-  to   { transform: rotate(360deg); }
-}
-.cinema-detail-menu {
-  position: absolute;
-  bottom: 42px;
-  right: 0;
-  min-width: 160px;
-  background: rgba(20, 20, 20, 0.96);
-  border: 1px solid rgba(255, 255, 255, 0.15);
-  border-radius: 8px;
-  padding: 4px;
-  display: flex;
-  flex-direction: column;
-  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.5);
-  z-index: 5;
-}
-.cinema-detail-menu__item {
-  background: none;
-  border: none;
-  color: rgba(255, 255, 255, 0.9);
-  font-size: 12px;
-  text-align: left;
-  padding: 8px 10px;
-  border-radius: 5px;
-  cursor: pointer;
-  white-space: nowrap;
-}
-.cinema-detail-menu__item:hover {
-  background: rgba(255, 255, 255, 0.12);
-}
-.cinema-detail-menu__item--parent {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 8px;
-}
-.cinema-detail-menu__arrow {
-  font-size: 10px;
-  opacity: 0.6;
-}
-.cinema-detail-menu__submenu {
-  display: flex;
-  flex-direction: column;
-  padding-left: 10px;
-  border-left: 1px solid rgba(255, 255, 255, 0.12);
-  margin: 2px 0 2px 10px;
-}
-
-/* メタ情報セクション */
 .cinema-detail-section {
   padding: 16px 20px;
   border-bottom: 1px solid rgba(255, 255, 255, 0.06);
@@ -220,16 +153,40 @@
   font-weight: 700;
   color: var(--skin-text-primary, #f0f0f0);
 }
-.cinema-detail-meta {
+/* 情報（左）と評価・タグ（右）を横に並べた 1 段（T269。縦に 3 段積むと、プレビューを大きくしたときに縦スクロールが要った） */
+.cinema-detail-info {
+  flex-shrink: 0;
+  display: flex;
+  gap: 32px;
+  padding: 12px 20px 14px;
+}
+.cinema-detail-info__side {
+  flex: 1 1 0;
+  min-width: 0;
   display: flex;
   flex-direction: column;
-  gap: 6px;
+  gap: 8px;
+}
+.cinema-detail-info__meta {
+  flex: 1 1 0;
+  min-width: 0;
+}
+/* 情報は 2 列（ファイル名だけ 1 行を使う） */
+.cinema-detail-meta {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  column-gap: 20px;
+  row-gap: 6px;
+}
+.cinema-detail-meta-row:first-child {
+  grid-column: 1 / -1;
 }
 .cinema-detail-meta-row {
   display: flex;
   align-items: baseline;
   gap: 10px;
   font-size: 12px;
+  min-width: 0;
 }
 .cinema-detail-meta-key {
   width: 72px;
@@ -245,33 +202,25 @@
 
 /* ======== コンタクトシート水平ストリップ ======== */
 
+/* コンタクトシート: コマを縮めて横一列に全部並べる（T269） */
 .cinema-detail-cs {
-  position: relative;
+  flex-shrink: 0;
+  padding: 6px 20px;
   border-bottom: 1px solid rgba(255, 255, 255, 0.06);
-}
-
-.cinema-detail-cs__row {
-  overflow: hidden;
-  padding: 8px 12px;
-  cursor: grab;
-  user-select: none;
-}
-.cinema-detail-cs__row.is-cs-dragging {
-  cursor: grabbing;
 }
 
 .cinema-detail-cs__cards {
   display: flex;
   flex-direction: row;
-  gap: 5px;
-  width: max-content;
-  will-change: transform;
+  gap: 4px;
 }
 
 .cinema-detail-cs__cell {
   position: relative;
-  flex-shrink: 0;
-  width: 170px;
+  flex: 1 1 0;
+  min-width: 0;
+  /* コマが少ないときに 1 コマが大きくなりすぎないように（多いときは縮めて全部 1 行に収める） */
+  max-width: 160px;
   aspect-ratio: 16 / 9;
   overflow: hidden;
   border-radius: 4px;
@@ -299,8 +248,8 @@
 
 .cinema-detail-cs__time {
   position: absolute;
-  bottom: 4px;
-  right: 4px;
+  bottom: 3px;
+  right: 3px;
   background: rgba(0, 0, 0, 0.65);
   color: #fff;
   font-size: 10px;
@@ -309,33 +258,6 @@
   border-radius: 2px;
   font-family: monospace;
   pointer-events: none;
-}
-
-.cinema-detail-cs__nav {
-  position: absolute;
-  top: 0;
-  bottom: 0;
-  width: 56px;
-  border: none;
-  color: #fff;
-  cursor: pointer;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  z-index: 1;
-  transition: opacity 0.15s;
-  padding: 0;
-}
-.cinema-detail-cs__nav:hover {
-  opacity: 0.85;
-}
-.cinema-detail-cs__nav--left {
-  left: 0;
-  background: linear-gradient(to left, transparent 0%, rgba(0,0,0,0.55) 40%, rgba(0,0,0,0.82) 100%);
-}
-.cinema-detail-cs__nav--right {
-  right: 0;
-  background: linear-gradient(to right, transparent 0%, rgba(0,0,0,0.55) 40%, rgba(0,0,0,0.82) 100%);
 }
 
 /* ======== シェルフ設定モーダル ======== */

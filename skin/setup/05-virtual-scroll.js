@@ -54,11 +54,22 @@ const vs_searchDisplayItems = computed(() =>
 
 // ── computed: シェルフ全件表示グリッド用 ────────────────────────────
 
-const vs_shelfViewTotalH = computed(() => vsTotalH(shelfViewItems.value.length))
+// 高さは件数（shelfViewTotal）から決める。中身は 200 件ずつ読み足すので、まだ読んでいない番号は空の枠を出す（T269）
+const vs_shelfViewTotalH = computed(() => vsTotalH(shelfViewTotal.value))
 
-const vs_shelfViewDisplayItems = computed(() =>
-  shelfViewItems.value.slice(vs_startIdx.value, vs_endIdx.value)
-)
+const vs_shelfViewDisplayItems = computed(() => {
+  const out = []
+  const end = Math.min(vs_endIdx.value, shelfViewTotal.value)
+  for (let i = vs_startIdx.value; i < end; i++) {
+    out.push(shelfViewItemAt(i) || { media_id: '__sv_placeholder_' + i, _placeholder: true })
+  }
+  return out
+})
+
+// 見えている辺りのページを読み足す
+watch([vs_startIdx, vs_endIdx, shelfViewTotal], ([start, end]) => {
+  if (shelfViewId.value) loadShelfViewRange(start, end)
+})
 
 // ── コア計算 ─────────────────────────────────────────────────────────
 
@@ -158,7 +169,7 @@ function _vsDoInit() {
   // どちらのグリッドが表示中かを判定し、総アイテム数を返す関数を渡す
   const getCount = () => {
     if (searchQuery.value) return searchResults.value.length
-    if (shelfViewId.value) return shelfViewItems.value.length
+    if (shelfViewId.value) return shelfViewTotal.value
     return 0
   }
 
@@ -216,8 +227,8 @@ watch(searchResults, () => {
   _vsScheduleInit()
 }, { flush: 'post' })
 
-// シェルフ全件表示のアイテムが更新されたとき
-watch(shelfViewItems, () => {
+// シェルフ全件表示の一覧を読み直したとき（読み足しでは上に戻さない。T269）
+watch(shelfViewVersion, () => {
   vsScrollToTop()
   _vsScheduleInit()
 }, { flush: 'post' })

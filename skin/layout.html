@@ -6,7 +6,8 @@
       <!-- バーガーはコアの部品（T199）。見た目は styles/00-base.css の .cinema-burger で上書きする -->
       <icon-rail-toggle class="cinema-burger" />
     </template>
-    <template v-slot:end>
+    <template v-slot:center>
+      <!-- 検索欄はバーガーの右に大きく置く（T269。以前は右上の端の 390px） -->
       <div class="cinema-searchbar-wrap"><search-bar :available-types="searchAvailableTypes" /></div>
     </template>
   </tool-bar>
@@ -46,7 +47,8 @@
                 class="cinema-search-item"
                 @contextmenu.prevent="onItemContextMenu(item, $event)"
                 :style="{ position: 'absolute', left: vsItemLeft(vs_startIdx + i) + 'px', top: vsItemTop(vs_startIdx + i) + 'px', width: vs_colW + 'px' }"
-                @dblclick.stop="openHero(item.media_id, searchResults)"
+                @click="onShelfCardClick(item)"
+                @dblclick.stop="onShelfCardDblClick(item.media_id, searchResults)"
                 @mouseenter="onCardEnter($event)"
                 @mouseleave="onCardLeave($event)"
                 @focusin="onCardFocusIn($event)"
@@ -95,7 +97,7 @@
             <div class="cinema-search-results__header">
               <button class="cinema-shelf-view-back-btn" @click="closeShelfView()">{{ t('cinema.back') }}</button>
               <span class="cinema-search-results__title">{{ shelfViewLabel }}</span>
-              <span v-if="!shelfViewLoading" class="cinema-search-results__count">{{ t('cinema.count', { count: shelfViewItems.length }) }}</span>
+              <span v-if="!shelfViewLoading && !shelfViewCounting" class="cinema-search-results__count">{{ t('cinema.count', { count: shelfViewTotal }) }}</span>
               <div class="cinema-shelf-view-filter">
                 <search-bar
                   :standalone="true"
@@ -116,15 +118,21 @@
               </div>
             </div>
             <div v-if="shelfViewLoading" class="cinema-search-results__loading">{{ t('cinema.loading') }}</div>
-            <div v-else-if="shelfViewItems.length === 0" class="cinema-search-results__empty">{{ t('cinema.noVideos') }}</div>
+            <div v-else-if="shelfViewTotal === 0" class="cinema-search-results__empty">{{ t('cinema.noVideos') }}</div>
             <div v-else class="cinema-search-results__grid"
               :style="{ display: 'block', height: vs_shelfViewTotalH + 'px' }">
-              <div
-                v-for="(item, i) in vs_shelfViewDisplayItems" :key="item.media_id"
+              <template v-for="(item, i) in vs_shelfViewDisplayItems" :key="item.media_id">
+              <!-- まだ読み込んでいない番号は空の枠（200 件ずつ読み足す。T269） -->
+              <div v-if="item._placeholder"
+                class="cinema-search-item cinema-search-item--placeholder"
+                :style="{ position: 'absolute', left: vsItemLeft(vs_startIdx + i) + 'px', top: vsItemTop(vs_startIdx + i) + 'px', width: vs_colW + 'px' }"
+              ><div class="cinema-search-item__inner"></div></div>
+              <div v-else
                 class="cinema-search-item"
                 @contextmenu.prevent="onItemContextMenu(item, $event)"
                 :style="{ position: 'absolute', left: vsItemLeft(vs_startIdx + i) + 'px', top: vsItemTop(vs_startIdx + i) + 'px', width: vs_colW + 'px' }"
-                @dblclick.stop="openHero(item.media_id, shelfViewItems)"
+                @click="onShelfCardClick(item)"
+                @dblclick.stop="onShelfCardDblClick(item.media_id, shelfViewItems)"
                 @mouseenter="onCardEnter($event)"
                 @mouseleave="onCardLeave($event)"
                 @focusin="onCardFocusIn($event)"
@@ -165,6 +173,7 @@
                 </div>
                 <div class="cinema-search-item__label">{{ item.filename.replace(/\.[^/.]+$/, '') }}</div>
               </div>
+              </template>
             </div>
           </div>
 
@@ -177,7 +186,7 @@
                 <div
                   :key="heroCurrentItem.media_id"
                   class="cinema-hero__bg"
-                  :style="{ backgroundImage: 'url(http://thumb.localhost/media/' + heroCurrentItem.media_id + '?size=l&t=' + heroThumbKey + '_' + thumbVersion(heroCurrentItem.media_id) + ')' }"
+                  :style="{ backgroundImage: 'url(' + largeThumbUrl(heroCurrentItem.media_id) + ')' }"
                 ></div>
               </Transition>
               <div class="cinema-hero__overlay"></div>
@@ -349,89 +358,42 @@
   <!-- 詳細モーダル（ルートレベルに置くことで z-index が全要素より上になる） -->
   <Transition name="cinema-detail-fade">
     <div v-if="showDetail" class="cinema-detail-overlay" @click.self="toggleDetail()">
-      <div class="cinema-detail-panel" @click="closeDetailMenu()">
-        <!-- プレビュー: スプライトなし → サムネ表示。スプライトありの場合はスプライト Extension が担当 -->
-        <div v-if="heroDetail.mediaId" class="cinema-detail-preview">
-          <img
-            :src="csSelectedUrl || 'http://thumb.localhost/media/' + heroDetail.mediaId + '?size=l&t=' + heroThumbKey + '_' + thumbVersion(heroDetail.mediaId)"
-            class="cinema-detail-preview-img"
-            @dblclick="onPreviewDblClick()"
-          />
-          <button class="cinema-detail-play-btn" @click="openHero(heroDetail.mediaId)">
-            <svg width="18" height="18" viewBox="0 0 18 18" fill="none"><polygon points="5,2 16,9 5,16" fill="currentColor"/></svg>
-          </button>
-          <div class="cinema-detail-menu-wrap">
-            <button
-              class="cinema-detail-regen-btn"
-              :class="{ 'is-loading': heroThumbRegen }"
-              :disabled="heroThumbRegen"
-              @click.stop="toggleDetailMenu()"
-              :title="t('cinema.detail.actions')"
-            >
-              <svg width="15" height="15" viewBox="0 0 20 20" fill="currentColor">
-                <circle cx="4" cy="10" r="1.8"/><circle cx="10" cy="10" r="1.8"/><circle cx="16" cy="10" r="1.8"/>
-              </svg>
+      <div class="cinema-detail-panel">
+        <!-- プレビュー: スプライトなし → サムネ表示。スプライトありの場合はスプライト Extension が担当。
+             L は裏で作ってから出す（できるまでは S。T269）。右クリックは本体のメニュー（サムネイルの操作はそこで。T269） -->
+        <div v-if="heroDetail.mediaId" class="cinema-detail-preview" @contextmenu.prevent="onItemContextMenu({ media_id: heroDetail.mediaId }, $event)">
+          <!-- 画像の大きさに合わせた枠（黒い帯を出さない。再生ボタンは画像の左下に重ねる。T269） -->
+          <div class="cinema-detail-preview-frame">
+            <img
+              :src="csSelectedUrl || largeThumbUrl(heroDetail.mediaId)"
+              class="cinema-detail-preview-img"
+              @dblclick="onPreviewDblClick()"
+            />
+            <button class="cinema-detail-play-btn" @click="openHero(heroDetail.mediaId)">
+              <svg width="18" height="18" viewBox="0 0 18 18" fill="none"><polygon points="5,2 16,9 5,16" fill="currentColor"/></svg>
             </button>
-            <Transition name="cinema-detail-fade">
-              <div v-if="detailMenuOpen" class="cinema-detail-menu" @click.stop>
-                <button class="cinema-detail-menu__item cinema-detail-menu__item--parent" @click="toggleThumbSubmenu()">
-                  {{ t('cinema.detail.thumbSettings') }}
-                  <span class="cinema-detail-menu__arrow">{{ thumbSubmenuOpen ? '▾' : '▸' }}</span>
-                </button>
-                <div v-if="thumbSubmenuOpen" class="cinema-detail-menu__submenu">
-                  <button class="cinema-detail-menu__item" @click="onRegenThumbMenu()">{{ t('cinema.detail.regenThumb') }}</button>
-                  <template v-if="heroDetail.mediaType !== 'web_bookmark'">
-                    <button class="cinema-detail-menu__item" @click="onOpenScenePicker()">{{ t('cinema.detail.fromScene') }}</button>
-                    <button class="cinema-detail-menu__item" @click="onOpenImagePicker()">{{ t('cinema.detail.fromImage') }}</button>
-                  </template>
-                </div>
-              </div>
-            </Transition>
           </div>
         </div>
-        <!-- コンタクトシート水平ストリップ -->
+        <!-- コンタクトシート: コマを縮めて横一列に全部並べる（T269。以前は 170px ずつ並べて横に送っていた） -->
         <div v-if="csFrames.length" class="cinema-detail-cs">
-          <div class="cinema-detail-cs__row"
-            @pointerdown="startCsDrag($event)"
-            @pointermove="doCsDrag($event)"
-            @pointerup="endCsDrag($event)"
-            @dragstart.prevent
-          >
-            <div class="cinema-detail-cs__cards"
-              :style="{ transform: 'translateX(-' + csOffset + 'px)' }"
+          <div class="cinema-detail-cs__cards">
+            <div
+              v-for="(frame, i) in csFrames"
+              :key="i"
+              class="cinema-detail-cs__cell"
+              :class="{ 'cinema-detail-cs__cell--selected': frame.url === csSelectedUrl }"
+              @click="csSelectedUrl = (csSelectedUrl === frame.url ? null : frame.url)"
+              @dblclick.stop="openCsFrame(frame)"
             >
-              <div
-                v-for="(frame, i) in csFrames"
-                :key="i"
-                class="cinema-detail-cs__cell"
-                :class="{ 'cinema-detail-cs__cell--selected': frame.url === csSelectedUrl }"
-                @click="csSelectedUrl = (csSelectedUrl === frame.url ? null : frame.url)"
-                @dblclick.stop="openCsFrame(frame)"
-              >
-                <img :src="frame.url" class="cinema-detail-cs__img" loading="lazy" draggable="false" />
-                <span class="cinema-detail-cs__time">{{ frame.timestamp }}</span>
-              </div>
+              <img :src="frame.url" class="cinema-detail-cs__img" loading="lazy" draggable="false" />
+              <span class="cinema-detail-cs__time">{{ frame.timestamp }}</span>
             </div>
           </div>
-          <button v-if="csScrolled" class="cinema-detail-cs__nav cinema-detail-cs__nav--left" @click="scrollCsLeft()">
-            <svg width="18" height="18" viewBox="0 0 20 20" fill="none"><path d="M13 4l-6 6 6 6" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>
-          </button>
-          <button v-if="!csAtEnd" class="cinema-detail-cs__nav cinema-detail-cs__nav--right" @click="scrollCsRight()">
-            <svg width="18" height="18" viewBox="0 0 20 20" fill="none"><path d="M7 4l6 6-6 6" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>
-          </button>
         </div>
 
-        <div class="cinema-detail-section cinema-detail-section--rating">
-          <RatingStars
-            :media-id="heroDetail.mediaId"
-            :rating="heroDetail.rating"
-            @update:rating="heroDetail.rating = $event"
-          />
-        </div>
-        <div class="cinema-detail-section">
-          <TagBar :overrideMediaId="heroDetail.mediaId" />
-        </div>
-        <div class="cinema-detail-section">
+        <!-- 情報（左）と評価・タグ（右）を横に並べ、縦に積まない（縦スクロールなしでプレビューを大きく見せるため。T269） -->
+        <div class="cinema-detail-info">
+        <div class="cinema-detail-info__meta">
           <div class="cinema-detail-meta">
             <div v-if="heroDetail.filename" class="cinema-detail-meta-row">
               <span class="cinema-detail-meta-key">{{ t('cinema.detail.filename') }}</span>
@@ -459,22 +421,18 @@
             </div>
           </div>
         </div>
+        <div class="cinema-detail-info__side">
+          <RatingStars
+            :media-id="heroDetail.mediaId"
+            :rating="heroDetail.rating"
+            @update:rating="heroDetail.rating = $event"
+          />
+          <TagBar :overrideMediaId="heroDetail.mediaId" />
+        </div>
+        </div><!-- /cinema-detail-info -->
       </div>
     </div>
   </Transition>
-
-  <!-- 動画カスタムサムネイル: シーンから選択 / 画像から選ぶ（コアのモーダルをそのまま利用） -->
-  <VideoScenePicker
-    v-if="scenePickerOpen"
-    :media-id="heroDetail.mediaId"
-    :filename="heroDetail.filename"
-    @close="scenePickerOpen = false"
-  />
-  <ImageThumbPicker
-    v-if="imagePickerOpen"
-    :media-id="heroDetail.mediaId"
-    @close="imagePickerOpen = false"
-  />
 
   <!-- シェルフ設定モーダル -->
   <div v-if="editingDraft" class="cinema-settings-overlay" @click.self="closeShelfSettings()">
@@ -525,6 +483,12 @@
             <input class="cinema-settings-input" type="number" v-model.number="editingDraft.limit" min="1" style="width:80px;" />
             <p v-if="editingDraft.limit > (skinSettings.shelf_max_items || 200)" class="cinema-settings-warn">{{ t('cinema.edit.limitWarn', { max: skinSettings.shelf_max_items || 200 }) }}</p>
           </div>
+
+          <!-- すべて見るの上限（T269。空欄なら条件に合うものすべて） -->
+          <div class="cinema-settings-row">
+            <label class="cinema-settings-label">{{ t('cinema.edit.viewAllLimit') }}</label>
+            <input class="cinema-settings-input" type="number" v-model.number="editingDraft.viewAllLimit" min="1" :placeholder="t('cinema.edit.viewAllLimitPlaceholder')" style="width:120px;" />
+          </div>
         </template>
 
         <template v-else>
@@ -543,8 +507,8 @@
             <input class="cinema-settings-input" type="number" v-model.number="editingDraft.rotateIntervalSec" min="2" max="120" style="width:80px;" />
           </div>
 
-          <!-- アイテム数 -->
-          <div class="cinema-settings-row">
+          <!-- アイテム数（追加日順だけ。ランダムは毎回フィルター全体から選ぶので要らない。T269） -->
+          <div class="cinema-settings-row" v-if="editingDraft.order === 'sequential'">
             <label class="cinema-settings-label">{{ t('cinema.hero.maxItems') }}</label>
             <input class="cinema-settings-input" type="number" v-model.number="editingDraft.maxItems" min="1" max="200" style="width:80px;" />
           </div>

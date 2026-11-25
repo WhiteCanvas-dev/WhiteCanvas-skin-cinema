@@ -25,13 +25,15 @@
   border-bottom: none !important;
 }
 
-/* ======== 検索バー（右寄せ） ======== */
+/* ======== 検索バー（バーガーの右・大きめ。T269） ======== */
 .cinema-searchbar-wrap {
-  width: 390px;
+  width: 100%;
+  max-width: 640px;
 }
 .cinema-searchbar-wrap .search-bar {
   border-radius: 20px !important;
-  height: 30px !important;
+  height: 36px !important;
+  font-size: 14px;
   border-color: rgba(255, 255, 255, 0.08) !important;
 }
 

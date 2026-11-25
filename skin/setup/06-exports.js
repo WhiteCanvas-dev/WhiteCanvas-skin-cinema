@@ -9,13 +9,10 @@ return {
   onHeroClick, onHeroDblClick,
   showDetail, toggleDetail, onShelfCardClick, onShelfCardDblClick,
   heroDetail, loadHeroDetail,
-  heroThumbKey, heroThumbRegen, regenThumb,
-  detailMenuOpen, thumbSubmenuOpen, scenePickerOpen, imagePickerOpen,
-  toggleDetailMenu, closeDetailMenu, toggleThumbSubmenu, onRegenThumbMenu, onOpenScenePicker, onOpenImagePicker,
-  // コンタクトシートストリップ
-  csFrames, csSelectedUrl, csOffset, csScrolled, csAtEnd,
-  scrollCsLeft, scrollCsRight,
-  startCsDrag, doCsDrag, endCsDrag,
+  // L サイズ（裏で作ってから出す。T269）
+  largeThumbUrl,
+  // コンタクトシート（横一列）
+  csFrames, csSelectedUrl,
   openCsFrame, onPreviewDblClick,
   // シェルフ
   shelfDefs, shelfItems, shelfLoading,
@@ -44,7 +41,7 @@ return {
   searchQuery, searchResults, searchLoading, searchOrder, searchSort, searchAvailableTypes,
   toggleSearchOrder, setSearchSort, clearSearch, VIEW_SORT_OPTIONS,
   // シェルフ全件表示
-  shelfViewId, shelfViewLabel, shelfViewItems, shelfViewLoading, shelfViewOrder, shelfViewSort,
+  shelfViewId, shelfViewLabel, shelfViewItems, shelfViewTotal, shelfViewCounting, shelfViewLoading, shelfViewOrder, shelfViewSort,
   shelfViewFilter, shelfViewAvailableTypes, onShelfViewFilterUpdate,
   openShelfView, closeShelfView, toggleShelfViewOrder, setShelfViewSort,
   // 仮想スクロール (05-virtual-scroll.js)

@@ -93,6 +93,41 @@ function _loadFolderList() {
   return api.source.folderList().then(list => { folderList.value = _withAncestorFolders(list || []) }).catch(console.error)
 }
 
+// ── L サイズのサムネイル（ヒーロー・詳細） ──────────────────────
+// ?size=l は、L が無いと本体が窓のスレッドでその場で作る（動画は ffmpeg）。作り終わるまで窓全体が止まり、
+// ヒーローの自動切替で次々に読むと固まって見えた（T269）。先に api.thumb.ensureLarge で裏で作り、
+// できたものだけ ?size=l で読む。作れなかったもの・作っている途中のものは通常の大きさ（S）を出す
+const _largeReady = reactive(new Map())  // media_id → true（作れた）/ false（作れなかった）
+const _largePending = new Map()          // media_id → 作っている Promise
+function _ensureLarge(mediaId) {
+  if (!mediaId) return Promise.resolve(false)
+  if (_largeReady.has(mediaId)) return Promise.resolve(_largeReady.get(mediaId))
+  if (_largePending.has(mediaId)) return _largePending.get(mediaId)
+  const p = api.thumb.ensureLarge(mediaId)
+    .then(ok => !!ok)
+    .catch(() => false)
+    .then(ok => { _largeReady.set(mediaId, ok); _largePending.delete(mediaId); return ok })
+  _largePending.set(mediaId, p)
+  return p
+}
+// 作り直したら作り直したものを読む（S と L は一緒に作り直されるので、L の「できた」も消す）
+api.events.onThumbGenerated(function(mediaId) {
+  _largeReady.delete(mediaId)
+}).catch(function() {})
+// 大きく見せる所の画像の URL。L ができていれば L、まだ・作れなければ S
+function largeThumbUrl(mediaId) {
+  if (!mediaId) return ''
+  const v = thumbVersion(mediaId)
+  return _largeReady.get(mediaId) === true
+    ? 'http://thumb.localhost/media/' + mediaId + '?size=l&v=' + v
+    : 'http://thumb.localhost/media/' + mediaId + '?v=' + v
+}
+// L を待つのはこの時間まで。過ぎたら S のまま切り替え、L ができたら差し替わる（動画の L は数秒〜30 秒かかることがある）
+const _LARGE_WAIT_MS = 1500
+function _ensureLargeWithin(mediaId) {
+  return Promise.race([_ensureLarge(mediaId), new Promise(r => setTimeout(r, _LARGE_WAIT_MS))])
+}
+
 // ── ヒーローセクション ──────────────────────────────────────────
 
 const HERO_STORAGE_KEY = 'hero_config_v1'
@@ -101,19 +136,23 @@ const heroConfig = reactive({
   autoRotate: false,
   rotateIntervalSec: 8,
   maxItems: 200,
-  // 表示順（T230 で 2 つにまとめた）:
-  //   'sequential' = 追加日順。取り込み日の itemOrderDir（'desc' 新しい順 / 'asc' 古い順）にアイテム数ぶんを候補にする
-  //   'random'     = ランダム。フィルターに合うもの全体からアイテム数ぶんを無作為に選んで候補にする
-  // どちらも候補を先頭から順に出す。以前の 'shuffled'（候補を並べ替えた順）と 'random'（進む/戻るたびに候補から無作為）は
-  // 候補が追加日順の先頭だけで、ランダムでも新しいものしか出なかった。読み込み時に 'random' に読み替える（_normalizeHeroConfig）
+  // 表示順:
+  //   'sequential' = 追加日順。取り込み日の itemOrderDir（'desc' 新しい順 / 'asc' 古い順）の先頭からアイテム数ぶんを順に出す
+  //   'random'     = ランダム。進むたびにフィルターに合うもの全体から 1 つを無作為に選ぶ（直前と同じものは選ばない。
+  //                  アイテム数は使わない。T269。以前はアイテム数ぶんを先に選んで順に出していた）
+  // 以前の 'shuffled' は読み込み時に 'random' に読み替える（_normalizeHeroConfig）
   order: 'sequential',
   itemOrderDir: 'desc',
 })
 
+// 追加日順: 候補の束。ランダム: これまでに出したものの履歴（戻るで前に出したものへ戻れるように）
 const heroItems   = ref([])
 const heroLoading = ref(false)
 const heroPos     = ref(0)
 let _heroTimer = null
+let _heroSwitchToken = 0          // 切り替えの途中で次の切り替えが来たら、前のものは捨てる
+let _heroRandomNext = null        // ランダムで次に出すもの（先に選んで L を作っておく）
+const _HERO_HISTORY_MAX = 50
 
 const heroCurrentItem = computed(function() {
   const n = heroItems.value.length
@@ -121,28 +160,83 @@ const heroCurrentItem = computed(function() {
   return heroItems.value[((heroPos.value % n) + n) % n]
 })
 
-function nextHero() {
-  const n = heroItems.value.length
-  if (n <= 1) return
-  heroPos.value = (heroPos.value + 1) % n
-  // 手動切替でも自動切替タイマーの残り時間をリセットする
+function _heroGroups() {
+  return (heroConfig.filterGroups || []).map(_groupFilter)
+}
+
+// ランダムで 1 つ選ぶ。exceptId（今出しているもの）と同じものは選ばない。2 件引けばどちらかは違う
+async function _pickRandomHero(exceptId) {
+  const groups = _heroGroups()
+  const params = { sort: 'random', limit: 2 }
+  if (groups.length > 0) params.filterGroups = groups
+  const res = await api.media.search(params).catch(() => [])
+  return (res || []).find(x => x.media_id !== exceptId) || null
+}
+
+function _prefetchHeroNext() {
+  if (heroConfig.order === 'random') {
+    const cur = heroCurrentItem.value
+    _pickRandomHero(cur && cur.media_id).then(item => {
+      _heroRandomNext = item
+      if (item) _ensureLarge(item.media_id)
+    })
+  } else {
+    const n = heroItems.value.length
+    if (n > 1) _ensureLarge(heroItems.value[(heroPos.value + 1) % n].media_id)
+  }
+}
+
+// 次に出すものの位置を決め（resolve）、その L を待ってから切り替える。待っている間に次の切り替えが来たら捨てる
+async function _switchHero(resolve) {
+  const token = ++_heroSwitchToken
+  _stopHeroTimer()
+  const pos = await resolve()
+  if (token !== _heroSwitchToken) return
+  if (pos == null) { _startHeroTimer(); return }
+  const item = heroItems.value[pos]
+  if (item) await _ensureLargeWithin(item.media_id)
+  if (token !== _heroSwitchToken) return
+  heroPos.value = pos
   _startHeroTimer()
+  _prefetchHeroNext()
+}
+
+function nextHero() {
+  _switchHero(async function() {
+    const n = heroItems.value.length
+    if (heroConfig.order !== 'random') return n > 1 ? (heroPos.value + 1) % n : null
+    // ランダム: 戻ったあとなら履歴を進む。いちばん新しい所なら新しく選ぶ
+    if (heroPos.value < n - 1) return heroPos.value + 1
+    const cur = heroCurrentItem.value
+    let item = _heroRandomNext
+    _heroRandomNext = null
+    if (!item || (cur && item.media_id === cur.media_id)) item = await _pickRandomHero(cur && cur.media_id)
+    if (!item) return null
+    const list = [...heroItems.value, item]
+    const drop = Math.max(0, list.length - _HERO_HISTORY_MAX)
+    heroItems.value = list.slice(drop)
+    return heroItems.value.length - 1
+  })
 }
 function prevHero() {
-  const n = heroItems.value.length
-  if (n <= 1) return
-  heroPos.value = (heroPos.value - 1 + n) % n
-  _startHeroTimer()
+  _switchHero(async function() {
+    const n = heroItems.value.length
+    if (n <= 1) return null
+    // ランダムは履歴を戻る（いちばん古い所より前へは戻らない）。追加日順は候補を輪のように回る
+    if (heroConfig.order === 'random') return heroPos.value > 0 ? heroPos.value - 1 : null
+    return (heroPos.value - 1 + n) % n
+  })
 }
 
 function _stopHeroTimer() {
-  if (_heroTimer) { clearInterval(_heroTimer); _heroTimer = null }
+  if (_heroTimer) { clearTimeout(_heroTimer); _heroTimer = null }
 }
+// 自動切替は、切り替え終わってから次の時間を測る（setInterval だと、L を待っている間に次が積み重なる）
 function _startHeroTimer() {
   _stopHeroTimer()
   if (!heroConfig.autoRotate) return
   const sec = Math.min(120, Math.max(2, heroConfig.rotateIntervalSec || 8))
-  _heroTimer = setInterval(function() { nextHero() }, sec * 1000)
+  _heroTimer = setTimeout(function() { _heroTimer = null; nextHero() }, sec * 1000)
 }
 
 async function _loadHeroConfig() {
@@ -161,33 +255,34 @@ async function _saveHeroConfig() {
   await api.storage.set(HERO_STORAGE_KEY, JSON.stringify(heroConfig))
 }
 
-// 候補の選び方: ランダムはフィルターに合うもの全体から無作為に、追加日順は取り込み日の順の先頭から、アイテム数ぶん
-function _heroSort() {
-  if (heroConfig.order === 'random') return { sort: 'random' }
-  return { sort: 'imported', order: heroConfig.itemOrderDir === 'asc' ? 'asc' : 'desc' }
-}
-
 async function _fetchHeroPool() {
+  const token = ++_heroSwitchToken
+  _stopHeroTimer()
+  _heroRandomNext = null
   heroLoading.value = true
+  let items = []
   try {
-    const groups = heroConfig.filterGroups || []
-    const limit = Math.min(200, Math.max(1, heroConfig.maxItems || 200))
-    let result
-    if (groups.length > 0) {
-      // 列と同じく、グループは filterGroups で 1 回の検索にまとめる（T230）
-      result = await api.media.search({ ..._heroSort(), limit: limit, filterGroups: groups.map(_groupFilter) })
+    if (heroConfig.order === 'random') {
+      const first = await _pickRandomHero(null)
+      items = first ? [first] : []
     } else {
-      result = await api.media.search({ ..._heroSort(), limit: limit }).catch(() => [])
+      const groups = _heroGroups()
+      const limit = Math.min(200, Math.max(1, heroConfig.maxItems || 200))
+      const params = { sort: 'imported', order: heroConfig.itemOrderDir === 'asc' ? 'asc' : 'desc', limit: limit }
+      if (groups.length > 0) params.filterGroups = groups
+      items = (await api.media.search(params)) || []
     }
-    heroItems.value = result || []
-    heroPos.value = 0
+    if (items[0]) await _ensureLargeWithin(items[0].media_id)
   } catch (e) {
     console.error('hero fetch error:', e)
-    heroItems.value = []
-  } finally {
-    heroLoading.value = false
+    items = []
   }
+  if (token !== _heroSwitchToken) return
+  heroItems.value = items
+  heroPos.value = 0
+  heroLoading.value = false
   _startHeroTimer()
+  _prefetchHeroNext()
 }
 
 async function openHero(mediaId, items) {
@@ -226,91 +321,7 @@ api.events.onMediaRatingChanged(function(payload) {
 
 const csFrames      = ref([])
 const csSelectedUrl = ref(null)
-const csOffset      = ref(0)
-const csScrolled    = ref(false)
-const csAtEnd       = ref(false)
 let   _csUnlisten   = null
-
-
-function _csGetMaxOffset() {
-  const cards = document.querySelector('[data-skin-active] .cinema-detail-cs__cards')
-  const row   = document.querySelector('[data-skin-active] .cinema-detail-cs__row')
-  if (!cards || !row) return 0
-  return Math.max(0, cards.offsetWidth - row.clientWidth)
-}
-
-function _csSetOffset(val) {
-  const max     = _csGetMaxOffset()
-  const clamped = Math.max(0, Math.min(val, max))
-  csOffset.value   = clamped
-  csScrolled.value = clamped > 0
-  csAtEnd.value    = clamped >= max - 1
-}
-
-function _csAnimateOffset(target) {
-  const start     = csOffset.value
-  const max       = _csGetMaxOffset()
-  const end       = Math.max(0, Math.min(target, max))
-  const duration  = 320
-  const startTime = performance.now()
-  function step(now) {
-    const t     = Math.min((now - startTime) / duration, 1)
-    const eased = t < 0.5 ? 2 * t * t : -1 + (4 - 2 * t) * t
-    _csSetOffset(start + (end - start) * eased)
-    if (t < 1) requestAnimationFrame(step)
-  }
-  requestAnimationFrame(step)
-}
-
-function scrollCsLeft()  { _csAnimateOffset(csOffset.value - 480) }
-function scrollCsRight() { _csAnimateOffset(csOffset.value + 480) }
-
-let _csDrag = {}
-function startCsDrag(e) {
-  if (_csDrag.rafId) { cancelAnimationFrame(_csDrag.rafId); _csDrag.rafId = null }
-  _csDrag.dragging    = true
-  _csDrag.captureSet  = false
-  _csDrag.startX      = e.clientX
-  _csDrag.startOffset = csOffset.value
-  _csDrag.velHistory  = []
-}
-function doCsDrag(e) {
-  if (!_csDrag.dragging) return
-  var deltaX = e.clientX - _csDrag.startX
-  if (!_csDrag.captureSet && Math.abs(deltaX) > 5) {
-    e.currentTarget.setPointerCapture(e.pointerId)
-    e.currentTarget.classList.add('is-cs-dragging')
-    _csDrag.captureSet = true
-  }
-  if (!_csDrag.captureSet) return
-  _csSetOffset(_csDrag.startOffset - deltaX)
-  _csDrag.velHistory.push({ t: performance.now(), x: e.clientX })
-  _csDrag.velHistory = _csDrag.velHistory.filter(function(p) { return performance.now() - p.t < 100 })
-}
-function endCsDrag(e) {
-  if (!_csDrag.dragging) return
-  _csDrag.dragging = false
-  e.currentTarget.classList.remove('is-cs-dragging')
-  var now    = performance.now()
-  var recent = (_csDrag.velHistory || []).filter(function(p) { return now - p.t < 80 })
-  if (recent.length < 2) return
-  var dt = recent[recent.length - 1].t - recent[0].t
-  if (dt === 0) return
-  var pointerVps = (recent[recent.length - 1].x - recent[0].x) / dt
-  if (Math.abs(pointerVps) < 0.05) return
-  var velocity = -pointerVps * 16
-  velocity = Math.max(-60, Math.min(60, velocity))
-  var decay = 0.92
-  function animate() {
-    velocity *= decay
-    if (Math.abs(velocity) < 0.5) { _csDrag.rafId = null; return }
-    var before = csOffset.value
-    _csSetOffset(before + velocity)
-    if (csOffset.value === before) { _csDrag.rafId = null; return }
-    _csDrag.rafId = requestAnimationFrame(animate)
-  }
-  _csDrag.rafId = requestAnimationFrame(animate)
-}
 
 function openCsFrame(frame) {
   if (!heroDetail.mediaId) return
@@ -335,49 +346,8 @@ function onPreviewDblClick() {
   openHero(heroDetail.mediaId)
 }
 
-// ── サムネ再取得 ────────────────────────────────────────────────
-
-const heroThumbKey   = ref(0)
-const heroThumbRegen = ref(false)
-async function regenThumb(mediaId) {
-  if (!mediaId || heroThumbRegen.value) return
-  heroThumbRegen.value = true
-  await api.thumb.regenerateSingle(mediaId).catch(console.error)
-  heroThumbKey.value++
-  heroThumbRegen.value = false
-}
-
-// ── この動画の操作メニュー（サムネイル設定: 自動再取得・シーンから選択・画像から選ぶ） ──
-const detailMenuOpen = ref(false)
-const thumbSubmenuOpen = ref(false)
-const scenePickerOpen = ref(false)
-const imagePickerOpen = ref(false)
-function toggleDetailMenu() {
-  detailMenuOpen.value = !detailMenuOpen.value
-  if (!detailMenuOpen.value) thumbSubmenuOpen.value = false
-}
-function closeDetailMenu() {
-  detailMenuOpen.value = false
-  thumbSubmenuOpen.value = false
-}
-function toggleThumbSubmenu() { thumbSubmenuOpen.value = !thumbSubmenuOpen.value }
-function onRegenThumbMenu() {
-  closeDetailMenu()
-  regenThumb(heroDetail.mediaId)
-}
-function onOpenScenePicker() {
-  closeDetailMenu()
-  scenePickerOpen.value = true
-}
-function onOpenImagePicker() {
-  closeDetailMenu()
-  imagePickerOpen.value = true
-}
-
 function toggleDetail() {
   showDetail.value = !showDetail.value
-  // 閉じる時はメニュー状態も畳んでおく（次にアイテムを開いた時に開きっぱなしを防ぐ）
-  if (!showDetail.value) closeDetailMenu()
 }
 
 // シェルフカードのシングルクリック: 設定 ON の場合のみ詳細モーダルを開く
@@ -394,23 +364,17 @@ function onShelfCardDblClick(mediaId, items) {
 async function loadHeroDetail(mediaId, mediaType, thumbStatus, item) {
   heroDetail.mediaId    = mediaId
   heroDetail.loading    = true
-  closeDetailMenu() // 前回開いたままのメニュー状態を持ち越さない
+  // プレビューは L で見せる。裏で作り、できるまでは S（largeThumbUrl）
+  _ensureLarge(mediaId)
 
   // CS リセット & リスナー再登録
   csFrames.value      = []
   csSelectedUrl.value = null
-  csOffset.value      = 0
-  csScrolled.value    = false
-  csAtEnd.value       = false
   if (_csUnlisten) { _csUnlisten(); _csUnlisten = null }
   if (mediaId) {
     api.events.onContactSheetUpdate(function(payload) {
       if (payload && payload.mediaId === heroDetail.mediaId) {
         csFrames.value   = payload.frames || []
-        csOffset.value   = 0
-        csScrolled.value = false
-        csAtEnd.value    = false
-        setTimeout(function() { _csSetOffset(0) }, 60)
       }
     }).then(function(unlisten) {
       _csUnlisten = unlisten
@@ -844,6 +808,9 @@ async function saveShelfSettings() {
     delete g.tagsInput  // 旧形式の互換性維持のため削除
     return g
   })
+  // すべて見るの上限: 空欄・0 以下は上限なし（null で保存）
+  const viewAll = Number(updated.viewAllLimit)
+  updated.viewAllLimit = updated.viewAllLimit !== '' && Number.isFinite(viewAll) && viewAll > 0 ? Math.floor(viewAll) : null
   const maxItems = Math.min(1000, Math.max(1, skinSettings.shelf_max_items ?? 200))
   updated.limit = Math.min(maxItems, Math.max(1, updated.limit || 60))
   shelfDefs.value = [...shelfDefs.value.slice(0, idx), updated, ...shelfDefs.value.slice(idx + 1)]

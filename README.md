@@ -32,7 +32,9 @@ A skin for video collections in the style of a streaming service. A large hero i
 | Right-click a card or the hero | Show the app's context menu |
 | ☰ button | Show or hide the icon rail |
 
-In the detail window, double-click the preview to play. Click a contact sheet frame to show it in the preview, and double-click it to play from that time. The menu on the preview has thumbnail options (Fetch again automatically, Choose a scene, Choose an image). Click outside the window to close it.
+"View all" shows everything that matches (you can lower this with the row's "View all" limit). Items are loaded as you scroll, so it opens quickly even with tens of thousands of items. The header row ("← Back") stays at the top while you scroll.
+
+In the detail window, double-click the preview to play. The contact sheet shows all frames in one row. Click a frame to show it in the preview, and double-click it to play from that time. Thumbnail options (regenerate, pick while playing, choose an image) are in the context menu of the preview. Click outside the window to close it.
 
 ## Settings
 
@@ -48,8 +50,8 @@ Change these under Settings → Skin → Cinema.
 
 Each row and the hero have their own settings, opened with their gear icon:
 
-- Row: Row name, Sort by (Date added, Play count, Last played, File name, Rating, Random), Descending / Ascending, Number of items
-- Hero: Switch images automatically, Seconds between switches, Number of items, Display order (Date added: the number of items by import date, newest or oldest first. Random: the number of items picked at random from everything that matches the filters)
+- Row: Row name, Sort by (Date added, Play count, Last played, File name, Rating, Random), Descending / Ascending, Number of items, "View all" limit (blank shows everything)
+- Hero: Switch images automatically, Seconds between switches, Display order (Date added: the number of items by import date, newest or oldest first, shown in turn. Random: each switch picks one item at random from everything that matches the filters, never the same one twice in a row; ◀ goes back to the ones shown before). Large thumbnails are made in the background before the hero switches
 - Both: filter groups. Each group can narrow by Type, Tags, Rating, Source, Folder, Import date, Text, and filters added by Extensions. Items that match any group are shown in the list's sort order, up to the item count. You can also pick a folder that only holds subfolders; everything under it is shown
 
 ## Good to know
