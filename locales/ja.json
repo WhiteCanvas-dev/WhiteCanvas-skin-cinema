@@ -51,6 +51,7 @@
   "cinema.edit.save": "保存して反映",
   "cinema.hero.autoRotate": "画像の自動切替",
   "cinema.hero.rotateInterval": "切替までの秒数",
+  "cinema.hero.playPreview": "動画をプレビューする（無音）",
   "cinema.hero.maxItems": "アイテム数",
   "cinema.hero.order": "表示順",
   "cinema.hero.orderSequential": "追加日順",

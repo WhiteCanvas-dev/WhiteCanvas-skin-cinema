@@ -6,6 +6,10 @@ return {
   // ヒーロー
   nextHero, prevHero, openHero,
   heroItems, heroLoading, heroCurrentItem, openHeroSettings,
+  // ヒーローのプレビュー（T292）
+  heroPreviewOn, heroPreviewSeconds,
+  // 詳細の大きな画像のプレビュー（T292）
+  detailPreviewOn, detailPreviewStart,
   onHeroClick, onHeroDblClick,
   showDetail, toggleDetail, onShelfCardClick, onShelfCardDblClick,
   heroDetail, loadHeroDetail,

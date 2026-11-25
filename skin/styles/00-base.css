@@ -73,6 +73,10 @@
   background-repeat: no-repeat;
   filter: brightness(0.85);
 }
+/* ヒーローのプレビュー（T292）。絵と同じ切り抜き方にする（背景の background-position と合わせる） */
+.cinema-hero__bg .preview-clip video {
+  object-position: center 20%;
+}
 
 /* ヒーロー背景の切替時クロスフェード */
 .cinema-hero-fade-enter-active,

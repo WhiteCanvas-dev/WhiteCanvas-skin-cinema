@@ -96,6 +96,10 @@
   object-fit: contain;
   border-radius: 8px;
 }
+/* 詳細のプレビュー（T292）。画像と同じ角の丸め */
+.cinema-detail-preview-frame .preview-clip {
+  border-radius: 8px;
+}
 /* プレビュー上の再生ボタン */
 .cinema-detail-play-btn {
   position: absolute;

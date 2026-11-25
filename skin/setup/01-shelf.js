@@ -135,6 +135,8 @@ const heroConfig = reactive({
   filterGroups: [],
   autoRotate: false,
   rotateIntervalSec: 8,
+  // 出ている動画を無音でプレビューする（T292。既定はオン）。自動切替がオンなら切り替えまでの秒数ぶん、オフなら 5 秒をくり返す
+  playPreview: true,
   maxItems: 200,
   // 表示順:
   //   'sequential' = 追加日順。取り込み日の itemOrderDir（'desc' 新しい順 / 'asc' 古い順）の先頭からアイテム数ぶんを順に出す
@@ -228,6 +230,13 @@ function prevHero() {
   })
 }
 
+// ヒーローのプレビュー（T292）。流すか・何秒流すか。詳細を開いている間は流さない（詳細の下で動き続けないように）
+const heroPreviewOn = computed(() => heroConfig.playPreview && !showDetail.value)
+// 自動切替がオンなら切り替えまでの秒数ぶん（その間に次へ移る）、オフなら 5 秒をくり返す（ユーザーと決めた）
+const heroPreviewSeconds = computed(() => heroConfig.autoRotate
+  ? Math.min(120, Math.max(2, heroConfig.rotateIntervalSec || 8))
+  : 5)
+
 function _stopHeroTimer() {
   if (_heroTimer) { clearTimeout(_heroTimer); _heroTimer = null }
 }
@@ -236,7 +245,12 @@ function _startHeroTimer() {
   _stopHeroTimer()
   if (!heroConfig.autoRotate) return
   const sec = Math.min(120, Math.max(2, heroConfig.rotateIntervalSec || 8))
-  _heroTimer = setTimeout(function() { _heroTimer = null; nextHero() }, sec * 1000)
+  _heroTimer = setTimeout(function() {
+    _heroTimer = null
+    // 詳細を開いている間は切り替えない（閉じたら測り直す。下の showDetail の watch）
+    if (showDetail.value) return
+    nextHero()
+  }, sec * 1000)
 }
 
 async function _loadHeroConfig() {
@@ -248,6 +262,8 @@ async function _loadHeroConfig() {
 }
 // 表示順と並び順を今の値に揃える（以前の 'shuffled' / 'random' はどちらも 'random' に）
 function _normalizeHeroConfig(c) {
+  // 以前の版で保存した設定には無いので、無ければオン（ユーザーと決めた既定）
+  c.playPreview = c.playPreview !== false
   c.order = (c.order === 'random' || c.order === 'shuffled') ? 'random' : 'sequential'
   c.itemOrderDir = c.itemOrderDir === 'asc' ? 'asc' : 'desc'
 }
@@ -308,6 +324,11 @@ function onHeroDblClick() {
 
 // 詳細モーダル
 const showDetail = ref(false)
+// 詳細を開いている間はヒーローの自動切替を止め、閉じたら切り替えまでの時間を始めから測り直す（ユーザーから。T292）
+watch(showDetail, function(open) {
+  if (open) _stopHeroTimer()
+  else _startHeroTimer()
+})
 const heroDetail = reactive({ mediaId: null, loading: false, importedAt: null, mtime: null, filename: null, mediaType: null, width: null, height: null, duration_ms: null, rating: null })
 
 // rating がコア側（MetadataPanel 等）で編集された場合に詳細モーダルの表示へ即時反映する
@@ -323,14 +344,28 @@ const csFrames      = ref([])
 const csSelectedUrl = ref(null)
 let   _csUnlisten   = null
 
+// コマの位置（秒）。timeSec（1 秒より細かい。T271）があればそれ、古い Extension のコマは表示用の timestamp から
+function _frameSec(frame) {
+  if (typeof frame.timeSec === 'number') return frame.timeSec
+  var parts = String(frame.timestamp || '').split(':').map(Number)
+  if (parts.length === 3) return parts[0] * 3600 + parts[1] * 60 + parts[2]
+  if (parts.length === 2) return parts[0] * 60 + parts[1]
+  return 0
+}
+
 function openCsFrame(frame) {
   if (!heroDetail.mediaId) return
-  var parts = frame.timestamp.split(':').map(Number)
-  var sec = 0
-  if (parts.length === 3)      sec = parts[0] * 3600 + parts[1] * 60 + parts[2]
-  else if (parts.length === 2) sec = parts[0] * 60 + parts[1]
-  api.media.openViewer(heroDetail.mediaId, [heroDetail.mediaId], 0, sec).catch(console.error)
+  api.media.openViewer(heroDetail.mediaId, [heroDetail.mediaId], 0, _frameSec(frame)).catch(console.error)
 }
+
+// 詳細の大きな画像のプレビュー（T292）。ヒーローと同じ設定に従い、無音で 5 秒をくり返す（ユーザーと決めた）。
+// 開いた直後はサムネイルの位置から（null）、シートのコマを選んだらその位置から
+const detailPreviewOn = computed(() => heroConfig.playPreview)
+const detailPreviewStart = computed(() => {
+  if (!csSelectedUrl.value) return null
+  var frame = csFrames.value.find(function(f) { return f.url === csSelectedUrl.value })
+  return frame ? _frameSec(frame) : null
+})
 
 // プレビューのダブルクリック: コンタクトシートのフレームを選択中ならその時間から、
 // サムネイル表示中なら最初から再生する
@@ -609,6 +644,7 @@ function openHeroSettings() {
     filterGroups:      heroConfig.filterGroups || [],
     autoRotate:        heroConfig.autoRotate,
     rotateIntervalSec: heroConfig.rotateIntervalSec,
+    playPreview:       heroConfig.playPreview,
     maxItems:          heroConfig.maxItems,
     order:             heroConfig.order,
     itemOrderDir:      heroConfig.itemOrderDir,
@@ -790,6 +826,7 @@ async function saveShelfSettings() {
     heroConfig.filterGroups      = updated.filterGroups
     heroConfig.autoRotate        = !!updated.autoRotate
     heroConfig.rotateIntervalSec = Math.min(120, Math.max(2, updated.rotateIntervalSec || 8))
+    heroConfig.playPreview       = updated.playPreview !== false
     heroConfig.maxItems          = Math.min(200, Math.max(1, updated.maxItems || 200))
     heroConfig.order             = updated.order
     heroConfig.itemOrderDir      = updated.itemOrderDir

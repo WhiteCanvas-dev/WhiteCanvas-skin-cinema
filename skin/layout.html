@@ -189,7 +189,16 @@
                   :key="heroCurrentItem.media_id"
                   class="cinema-hero__bg"
                   :style="{ backgroundImage: 'url(' + largeThumbUrl(heroCurrentItem.media_id) + ')' }"
-                ></div>
+                >
+                  <!-- 出ている動画を無音でプレビューする（T292）。絵の中に置いて、クロスフェードと一緒に入れ替える。
+                       再生できない動画（中身が MPEG-TS など）は何も出ず、絵のまま -->
+                  <preview-clip
+                    v-if="heroPreviewOn"
+                    :media-id="heroCurrentItem.media_id"
+                    :media-type="heroCurrentItem.media_type"
+                    :seconds="heroPreviewSeconds"
+                  />
+                </div>
               </Transition>
               <div class="cinema-hero__overlay"></div>
               <div class="cinema-hero__content">
@@ -373,6 +382,15 @@
               class="cinema-detail-preview-img"
               @dblclick="onPreviewDblClick()"
             />
+            <!-- 無音のプレビュー（T292）。開いた直後はサムネイルの位置から、シートのコマを選んだらその位置から 5 秒をくり返す。
+                 画像の上に重ねる（クリック・ダブルクリックは下の画像に通る）。再生できない動画は画像のまま -->
+            <preview-clip
+              v-if="detailPreviewOn"
+              :media-id="heroDetail.mediaId"
+              :media-type="heroDetail.mediaType"
+              :start-sec="detailPreviewStart"
+              :seconds="5"
+            />
             <button class="cinema-detail-play-btn" @click="openHero(heroDetail.mediaId)">
               <svg width="18" height="18" viewBox="0 0 18 18" fill="none"><polygon points="5,2 16,9 5,16" fill="currentColor"/></svg>
             </button>
@@ -501,6 +519,15 @@
             <label class="cinema-settings-label">{{ t('cinema.hero.autoRotate') }}</label>
             <label class="cinema-settings-toggle">
               <input type="checkbox" v-model="editingDraft.autoRotate" />
+              <span class="cinema-settings-toggle__track"></span>
+            </label>
+          </div>
+
+          <!-- プレビューを流す（T292） -->
+          <div class="cinema-settings-row">
+            <label class="cinema-settings-label">{{ t('cinema.hero.playPreview') }}</label>
+            <label class="cinema-settings-toggle">
+              <input type="checkbox" v-model="editingDraft.playPreview" />
               <span class="cinema-settings-toggle__track"></span>
             </label>
           </div>

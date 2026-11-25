@@ -46,13 +46,13 @@ Change these under Settings → Skin → Cinema.
 | Color theme | `theater` / `amber` / `neon` | `theater` |
 | Thumbnail size | The size of cards in rows and grids (S / M / L) | M |
 | Max items per row | The upper limit you can set for a row's item count (1–1000) | 200 |
-| Open details with a single click on a thumbnail | A single click opens the details. Double-click no longer plays | Off |
+| Open details with a single click on a thumbnail | A single click opens the details. Double-click no longer plays | On |
 | Zoom on hover | Enlarges a card when you hover over it | On |
 
 Each row and the hero have their own settings, opened with their gear icon:
 
 - Row: Row name, Sort by (Date added, Play count, Last played, File name, Rating, Random), Descending / Ascending, Number of items, "View all" limit (blank shows everything)
-- Hero: Switch images automatically, Seconds between switches, Display order (Date added: the number of items by import date, newest or oldest first, shown in turn. Random: each switch picks one item at random from everything that matches the filters, never the same one twice in a row; ◀ goes back to the ones shown before). Large thumbnails are made in the background before the hero switches
+- Hero: Preview videos (muted, on by default; plays the video shown from its thumbnail position, for the seconds between switches when switching automatically, otherwise looping 5 seconds; in the details, 5 seconds loop from the thumbnail position, or from the contact sheet frame you pick; videos that cannot be played in the list stay as pictures), Switch images automatically (paused while the details are open), Seconds between switches, Display order (Date added: the number of items by import date, newest or oldest first, shown in turn. Random: each switch picks one item at random from everything that matches the filters, never the same one twice in a row; ◀ goes back to the ones shown before). Large thumbnails are made in the background before the hero switches
 - Both: filter groups. Each group can narrow by Type, Tags, Rating, Source, Folder, Import date, Text, and filters added by Extensions. Items that match any group are shown in the list's sort order, up to the item count. You can also pick a folder that only holds subfolders; everything under it is shown
 
 ## Good to know

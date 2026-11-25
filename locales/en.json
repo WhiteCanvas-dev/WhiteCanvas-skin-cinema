@@ -51,6 +51,7 @@
   "cinema.edit.save": "Save and apply",
   "cinema.hero.autoRotate": "Switch images automatically",
   "cinema.hero.rotateInterval": "Seconds between switches",
+  "cinema.hero.playPreview": "Preview videos (muted)",
   "cinema.hero.maxItems": "Number of items",
   "cinema.hero.order": "Display order",
   "cinema.hero.orderSequential": "Date added",

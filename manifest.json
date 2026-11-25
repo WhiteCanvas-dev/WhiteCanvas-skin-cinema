@@ -1,7 +1,7 @@
 {
   "id": "skin-cinema",
   "name": "Cinema",
-  "version": "0.8.1",
+  "version": "0.8.2",
   "minAppVersion": "0.1.0",
   "description": "動画コレクション向け Netflix スタイルスキン",
   "descriptionKey": "cinema.manifest.description",
@@ -81,7 +81,7 @@
       "type": "toggle",
       "label": "サムネのシングルクリックで詳細を開く",
       "labelKey": "cinema.settings.shelfClickOpensDetail.label",
-      "default": false
+      "default": true
     },
     "hover_zoom_enabled": {
       "type": "toggle",
