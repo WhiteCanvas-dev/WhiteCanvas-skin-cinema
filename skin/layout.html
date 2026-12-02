@@ -28,7 +28,7 @@
             <div class="cinema-search-results__header">
               <button class="cinema-shelf-view-back-btn" @click="clearSearch()">{{ t('cinema.back') }}</button>
               <span class="cinema-search-results__title">{{ t('cinema.searchResultsTitle', { query: searchQuery }) }}</span>
-              <span v-if="!searchLoading" class="cinema-search-results__count">{{ t('cinema.count', { count: searchResults.length }) }}</span>
+              <span v-if="!searchLoading && !searchCounting" class="cinema-search-results__count">{{ t('cinema.count', { count: searchTotal }) }}</span>
               <div class="cinema-view-sort">
                 <select class="cinema-view-sort__select" :value="searchSort" :title="t('cinema.edit.sort')" @change="setSearchSort($event.target.value)">
                   <option v-for="o in VIEW_SORT_OPTIONS" :key="o.value" :value="o.value">{{ t(o.labelKey) }}</option>
@@ -39,11 +39,16 @@
               </div>
             </div>
             <div v-if="searchLoading" class="cinema-search-results__loading">{{ t('cinema.loading') }}</div>
-            <div v-else-if="searchResults.length === 0" class="cinema-search-results__empty">{{ t('cinema.searchEmpty') }}</div>
+            <div v-else-if="searchTotal === 0" class="cinema-search-results__empty">{{ t('cinema.searchEmpty') }}</div>
             <div v-else class="cinema-search-results__grid"
               :style="{ display: 'block', height: vs_searchTotalH + 'px' }">
-              <div
-                v-for="(item, i) in vs_searchDisplayItems" :key="item.media_id"
+              <template v-for="(item, i) in vs_searchDisplayItems" :key="item.media_id">
+              <!-- まだ読み込んでいない番号は空の枠（200 件ずつ読み足す。T330） -->
+              <div v-if="item._placeholder"
+                class="cinema-search-item cinema-search-item--placeholder"
+                :style="{ position: 'absolute', left: vsItemLeft(vs_startIdx + i) + 'px', top: vsItemTop(vs_startIdx + i) + 'px', width: vs_colW + 'px' }"
+              ><div class="cinema-search-item__inner"></div></div>
+              <div v-else
                 class="cinema-search-item"
                 @contextmenu.prevent="onItemContextMenu(item, $event)"
                 :style="{ position: 'absolute', left: vsItemLeft(vs_startIdx + i) + 'px', top: vsItemTop(vs_startIdx + i) + 'px', width: vs_colW + 'px' }"
@@ -90,6 +95,7 @@
                 </div>
                 <div class="cinema-search-item__label">{{ item.filename.replace(/\.[^/.]+$/, '') }}</div>
               </div>
+              </template>
             </div>
           </div>
 

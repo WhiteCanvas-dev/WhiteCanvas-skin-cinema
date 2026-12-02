@@ -1,7 +1,7 @@
 {
   "id": "skin-cinema",
   "name": "Cinema",
-  "version": "0.9.0",
+  "version": "0.9.1",
   "minAppVersion": "0.1.0",
   "description": "動画コレクション向け Netflix スタイルスキン",
   "descriptionKey": "cinema.manifest.description",
@@ -71,7 +71,7 @@
     },
     "shelf_max_items": {
       "type": "number",
-      "label": "シェルフ最大表示件数",
+      "label": "ホームの列の最大表示件数",
       "labelKey": "cinema.settings.shelfMaxItems.label",
       "default": 200,
       "min": 1,

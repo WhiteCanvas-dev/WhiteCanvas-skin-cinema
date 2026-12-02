@@ -289,7 +289,7 @@ api.events.onLibraryChanged(function () {
 // 動画の総数で、表示と合わない）。一覧が 1 つになる検索結果と「すべて見る」の間だけ、その件数を出す。
 // 表示の優先順はテンプレートと同じ（検索結果 → すべて見る → シェルフ）。読み込み中は出さない
 watch(function () {
-  if (searchQuery.value) return searchLoading.value ? null : searchResults.value.length
+  if (searchQuery.value) return searchLoading.value || searchCounting.value ? null : searchTotal.value
   if (shelfViewId.value) return shelfViewLoading.value || shelfViewCounting.value ? null : shelfViewTotal.value
   return null
 }, function (n) {

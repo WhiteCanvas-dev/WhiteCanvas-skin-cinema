@@ -46,11 +46,22 @@ function vsItemTop(globalIdx) {
 
 // ── computed: 検索結果グリッド用 ─────────────────────────────────────
 
-const vs_searchTotalH = computed(() => vsTotalH(searchResults.value.length))
+// 高さは件数（searchTotal）から決める。中身は 200 件ずつ読み足すので、まだ読んでいない番号は空の枠を出す（T330。「すべて見る」と同じ）
+const vs_searchTotalH = computed(() => vsTotalH(searchTotal.value))
 
-const vs_searchDisplayItems = computed(() =>
-  searchResults.value.slice(vs_startIdx.value, vs_endIdx.value)
-)
+const vs_searchDisplayItems = computed(() => {
+  const out = []
+  const end = Math.min(vs_endIdx.value, searchTotal.value)
+  for (let i = vs_startIdx.value; i < end; i++) {
+    out.push(searchItemAt(i) || { media_id: '__sr_placeholder_' + i, _placeholder: true })
+  }
+  return out
+})
+
+// 見えている辺りのページを読み足す
+watch([vs_startIdx, vs_endIdx, searchTotal], ([start, end]) => {
+  if (searchQuery.value) loadSearchRange(start, end)
+})
 
 // ── computed: シェルフ全件表示グリッド用 ────────────────────────────
 
@@ -155,12 +166,27 @@ function _vsScheduleInit() {
   })
 }
 
+// 一覧の枠（.cinema-search-results__grid）は、外側の <media-provider> が読み込み中の間は画面から外れ、読み込みが終わると
+// 新しい要素として作り直される。取り付けようとした時点で枠がまだ無い・取り付けたあとに差し替わる、のどちらでも
+// スクロールに表示が追従しなくなる（先頭の 100 件のまま）ので、枠が現れた・差し替わったら取り付け直す（T330。
+// 検索の入ったタブを開いたとき・起動し直したときに起きていた。検索欄に打った場合はたまたま間に合っていた）
+let _vsRootObserver = null
+function _vsWatchRoot(root) {
+  if (_vsRootObserver) return
+  _vsRootObserver = new MutationObserver(() => {
+    const grid = root.querySelector('.cinema-search-results__grid')
+    if (grid !== (_vsState ? _vsState.gridEl : null)) _vsScheduleInit()
+  })
+  _vsRootObserver.observe(root, { childList: true, subtree: true })
+}
+
 function _vsDoInit() {
   _vsInitTimer = null
   // api.currentTabId でこのスキンインスタンスが属するタブを特定する
   // document.querySelector('[data-skin-active]') は複数タブ時に誤ったタブを返すため使用しない
   const root = document.querySelector(`[data-tab-id="${api.currentTabId}"]`)
   if (!root) return
+  _vsWatchRoot(root)
   const scrollEl = root.querySelector('.cinema-search-results')
   if (!scrollEl) { vsDestroy(); return }
   const gridEl = scrollEl.querySelector('.cinema-search-results__grid')
@@ -168,7 +194,7 @@ function _vsDoInit() {
 
   // どちらのグリッドが表示中かを判定し、総アイテム数を返す関数を渡す
   const getCount = () => {
-    if (searchQuery.value) return searchResults.value.length
+    if (searchQuery.value) return searchTotal.value
     if (shelfViewId.value) return shelfViewTotal.value
     return 0
   }
@@ -221,8 +247,8 @@ watchEffect(() => {
 // flush:'post' にすることで Vue の DOM 更新完了後にコールバックが実行される
 watch([searchQuery, () => shelfViewId.value], _vsScheduleInit, { flush: 'post' })
 
-// 検索結果が更新されたとき: スクロール位置リセット + 再初期化
-watch(searchResults, () => {
+// 検索を新しく走らせたとき: スクロール位置リセット + 再初期化（読み足しでは上に戻さない。T330）
+watch(searchVersion, () => {
   vsScrollToTop()
   _vsScheduleInit()
 }, { flush: 'post' })

@@ -42,7 +42,7 @@ return {
   scrollShelfLeft, scrollShelfRight,
   startShelfDrag, doShelfDrag, endShelfDrag,
   // 検索
-  searchQuery, searchResults, searchLoading, searchOrder, searchSort, searchAvailableTypes,
+  searchQuery, searchResults, searchTotal, searchCounting, searchLoading, searchOrder, searchSort, searchAvailableTypes,
   toggleSearchOrder, setSearchSort, clearSearch, VIEW_SORT_OPTIONS,
   // シェルフ全件表示
   shelfViewId, shelfViewLabel, shelfViewItems, shelfViewTotal, shelfViewCounting, shelfViewLoading, shelfViewOrder, shelfViewSort,

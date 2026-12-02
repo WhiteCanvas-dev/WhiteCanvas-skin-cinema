@@ -33,7 +33,7 @@ A skin for video collections in the style of a streaming service. A large hero i
 | Hover over a video card | Previews (plays a few seconds without sound) or cycles the contact sheet, following the app setting (General → Display → Hover preview) |
 | ☰ button | Show or hide the icon rail |
 
-"View all" shows everything that matches (you can lower this with the row's "View all" limit). Items are loaded as you scroll, so it opens quickly even with tens of thousands of items. The header row ("← Back") stays at the top while you scroll.
+Search results and "View all" show everything that matches (for "View all", you can lower this with the row's "View all" limit). Items are loaded as you scroll, so it opens quickly even with tens of thousands of items. The header row ("← Back") stays at the top while you scroll.
 
 In the detail window, double-click the preview to play. The contact sheet shows all frames in one row. Click a frame to show it in the preview, and double-click it to play from that time. Thumbnail options (regenerate, pick while playing, choose an image) are in the context menu of the preview. Click outside the window to close it.
 
@@ -45,7 +45,7 @@ Change these under Settings → Skin → Cinema.
 |---|---|---|
 | Color theme | `theater` / `amber` / `neon` | `theater` |
 | Thumbnail size | The size of cards in rows and grids (S / M / L) | M |
-| Max items per row | The upper limit you can set for a row's item count (1–1000) | 200 |
+| Max items per row | The upper limit you can set for the item count of a row on the home screen (1–1000). It does not apply to search results or "View all", which show everything that matches | 200 |
 | Open details with a single click on a thumbnail | A single click opens the details. Double-click no longer plays | On |
 | Zoom on hover | Enlarges a card when you hover over it | On |
 

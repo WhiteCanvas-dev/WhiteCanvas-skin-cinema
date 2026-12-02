@@ -96,7 +96,7 @@
   "cinema.settings.thumbSize.s": "S",
   "cinema.settings.thumbSize.m": "M",
   "cinema.settings.thumbSize.l": "L",
-  "cinema.settings.shelfMaxItems.label": "シェルフ最大表示件数",
+  "cinema.settings.shelfMaxItems.label": "ホームの列の最大表示件数",
   "cinema.settings.shelfClickOpensDetail.label": "サムネのシングルクリックで詳細を開く",
   "cinema.settings.hoverZoomEnabled.label": "マウスオーバーでズーム",
   "cinema.manifest.description": "動画コレクション向け Netflix スタイルスキン"

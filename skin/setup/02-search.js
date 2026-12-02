@@ -3,8 +3,39 @@
 // skinTextQuery  : tab.query の computed ref（同上）
 
 const searchQuery   = ref('')
-const searchResults = ref([])
 const searchLoading = ref(false)
+// 条件に合うものを全部出す（T330。以前は 1 回 200 件で止まっていた）。「すべて見る」（03-shelf-view.js。T269）と同じ作り:
+// 先に 1 ページを出し、件数は別に数えて全体の高さを決め、見えている辺りを 200 件ずつ読み足す
+const _SR_PAGE        = 200
+const searchTotal     = ref(0)
+const searchCounting  = ref(false)            // 件数を数えている間（見出しとステータスバーの件数を出さない）
+const _srPages        = reactive(new Map())   // ページの番号 → その 200 件
+const _srLoadingPages = new Set()
+let   _srParams       = null                  // 今の検索の条件（limit / offset 以外）
+let   _srToken        = 0                     // 条件が変わったら、読み足している途中の古いページは捨てる
+let   _srSeed         = Math.floor(Math.random() * 1e9)  // ランダムの種（ページに分けても並びが崩れないように）
+// 検索を新しく走らせたら増やす（仮想スクロールが上に戻る合図。読み足しでは増やさない）
+const searchVersion   = ref(0)
+// 読み込んだ分を順に並べたもの（ビューアーに渡す並び・種類の候補に使う）
+const searchResults   = computed(() => {
+  const out = []
+  const pages = [..._srPages.keys()].sort((a, b) => a - b)
+  for (const p of pages) out.push(..._srPages.get(p))
+  return out
+})
+// 番号の所のアイテム。まだ読んでいなければ null
+function searchItemAt(idx) {
+  const page = _srPages.get(Math.floor(idx / _SR_PAGE))
+  return page ? (page[idx % _SR_PAGE] || null) : null
+}
+function _clearSearchResults() {
+  _srToken++
+  _srParams = null
+  _srLoadingPages.clear()
+  _srPages.clear()
+  searchTotal.value = 0
+  searchCounting.value = false
+}
 const searchOrder   = ref('desc')
 // 並び替え（T232）。検索結果は取り込み日から。ランダムのときは降順 / 昇順を出さない
 const searchSort    = ref('imported')
@@ -106,17 +137,19 @@ function _buildSearchLabel(textQuery, filters) {
   return parts.join(' · ')
 }
 
-// opts.silent: ライブラリの変化で取り直すとき（T167）。「読み込み中」を出さず、失敗しても今の結果を消さない
+// opts.silent: ライブラリの変化で取り直すとき（T167）。「読み込み中」を出さず、失敗しても今の結果を消さない。
+// スクロールの位置も保つ（読んであるページをまとめて差し替える）
 async function _doSearch(params, opts) {
   const silent = !!(opts && opts.silent)
+  const token = ++_srToken
   if (!silent) searchLoading.value = true
   try {
     const req = {
       // mediaType は manifest.mediaFilter から自動適用（has_video）— ここでは不要
       sort: searchSort.value,
       order: searchOrder.value,
-      limit: 200,
     }
+    if (searchSort.value === 'random') req.seed = _srSeed
     if (params.text)                       req.text         = params.text
     if (params.tags && params.tags.length) req.tags         = params.tags
     if (params.folder)                     req.folder       = params.folder
@@ -127,16 +160,61 @@ async function _doSearch(params, opts) {
     // type: フィルターは manifest の has_video ベースに AND で追加
     if (params.mediaType)                  req.mediaTypeAnd = params.mediaType
     if (params.metaFilters && params.metaFilters.length) req.metaFilters = params.metaFilters
-    const results = await api.media.search(req)
-    searchResults.value = results || []
+    // 件数は数え始めるだけにして、先にページを出す。読み直すのは、読んであるページ（silent のとき）か先頭のページ
+    const countP = api.media.searchCount(req)
+    countP.catch(() => {})
+    const want = silent && _srPages.size > 0 ? [..._srPages.keys()] : [0]
+    const pages = await Promise.all(want.map(p => _fetchSearchPage(req, p)))
+    if (token !== _srToken) return
+    _srParams = req
+    _srLoadingPages.clear()
+    _srPages.clear()
+    want.forEach((p, i) => { if (pages[i].length) _srPages.set(p, pages[i]) })
+    if (!silent) {
+      // 件数が分かるまでは、読んだ分だけの高さで出す（件数は数え終わってから見出しに出す）
+      searchCounting.value = true
+      searchTotal.value = pages[0].length
+      searchVersion.value++
+      searchLoading.value = false
+    }
+    const count = await countP
+    if (token !== _srToken) return
+    searchTotal.value = count || 0
+    searchCounting.value = false
   } catch (_) {
-    if (!silent) searchResults.value = []
+    if (token !== _srToken) return
+    if (!silent) { _srPages.clear(); searchTotal.value = 0; searchVersion.value++ }
+    searchCounting.value = false
   } finally {
-    searchLoading.value = false
+    if (token === _srToken) searchLoading.value = false
+  }
+}
+
+function _fetchSearchPage(req, p) {
+  return api.media.search({ ...req, limit: _SR_PAGE, offset: p * _SR_PAGE }).then(items => items || [])
+}
+
+// 番号の範囲（仮想スクロールの見えている辺り）のページを読み足す。少し先のページも前もって読む
+function loadSearchRange(start, end) {
+  if (!searchQuery.value || !_srParams) return
+  const total = searchTotal.value
+  const last = Math.min(end + _SR_PAGE / 2, total) - 1
+  if (last < start) return
+  const token = _srToken
+  const req = _srParams
+  for (let p = Math.floor(start / _SR_PAGE); p <= Math.floor(last / _SR_PAGE); p++) {
+    if (_srPages.has(p) || _srLoadingPages.has(p)) continue
+    _srLoadingPages.add(p)
+    _fetchSearchPage(req, p)
+      .then(items => { if (token === _srToken) _srPages.set(p, items) })
+      .catch(() => {})
+      .finally(() => { if (token === _srToken) _srLoadingPages.delete(p) })
   }
 }
 
 function setSearchSort(value) {
+  // ランダムを選び直したら別の並びにする
+  if (value === 'random') _srSeed = Math.floor(Math.random() * 1e9)
   searchSort.value = value
   // watch が searchSort の変化を検知して自動再検索する
 }
@@ -164,7 +242,7 @@ function _syncSearch() {
   const hasContent = text || filters.length > 0
   if (!hasContent) {
     searchQuery.value   = ''
-    searchResults.value = []
+    _clearSearchResults()
     if (_searchTimer) { clearTimeout(_searchTimer); _searchTimer = null }
     return
   }
