@@ -225,13 +225,14 @@ function loadShelfViewRange(start, end) {
   }
 }
 
-async function openShelfView(def) {
+// restore: 預けた画面を戻すとき（T329）の並び・向き・絞り込みの文字。ふだんは渡さない（列の設定から始める）
+async function openShelfView(def, restore) {
   _shelfViewDef          = def
   shelfViewId.value      = def.id
   shelfViewLabel.value   = def.label
-  shelfViewOrder.value   = def.order || 'desc'
-  shelfViewSort.value    = def.sort || 'imported'
-  shelfViewFilter.value  = ''
+  shelfViewOrder.value   = (restore && restore.order) || def.order || 'desc'
+  shelfViewSort.value    = (restore && restore.sort) || def.sort || 'imported'
+  shelfViewFilter.value  = (restore && restore.filter) || ''
   _svSeed                = Math.floor(Math.random() * 1e9)
   _svPages.clear()
   shelfViewTotal.value   = 0

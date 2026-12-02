@@ -155,22 +155,24 @@ function clearSearch() {
 
 // tab.query と tab.filters の変化をリアクティブに監視
 // skinFilters は addFilter が push でインプレース変更するため deep: true が必要
-watch(
-  [skinFilters, skinTextQuery, searchOrder, searchSort],
-  ([filters, text]) => {
-    const hasContent = text || filters.length > 0
-    if (!hasContent) {
-      searchQuery.value   = ''
-      searchResults.value = []
-      if (_searchTimer) { clearTimeout(_searchTimer); _searchTimer = null }
-      return
-    }
+//
+// 中身は関数にしてある: 開いた時点で検索欄・ピルが入っているとき（保存したビュー・起動し直し）は、変化が無いので
+// watch が走らない。05a-view-state.js が、預けた並びを戻したあとに 1 回呼ぶ（T329。以前は最初の画面のままだった）
+function _syncSearch() {
+  const filters = skinFilters.value
+  const text = skinTextQuery.value
+  const hasContent = text || filters.length > 0
+  if (!hasContent) {
+    searchQuery.value   = ''
+    searchResults.value = []
+    if (_searchTimer) { clearTimeout(_searchTimer); _searchTimer = null }
+    return
+  }
 
-    searchQuery.value = _buildSearchLabel(text, filters)
+  searchQuery.value = _buildSearchLabel(text, filters)
 
-    if (_searchTimer) clearTimeout(_searchTimer)
-    const params = _buildSearchParams(text, filters)
-    _searchTimer = setTimeout(() => _doSearch(params), 300)
-  },
-  { deep: true },
-)
+  if (_searchTimer) clearTimeout(_searchTimer)
+  const params = _buildSearchParams(text, filters)
+  _searchTimer = setTimeout(() => _doSearch(params), 300)
+}
+watch([skinFilters, skinTextQuery, searchOrder, searchSort], _syncSearch, { deep: true })

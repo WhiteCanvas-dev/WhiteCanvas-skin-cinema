@@ -450,9 +450,13 @@ const shelfDefs  = ref([])
 const shelfItems = reactive({})
 const shelfLoading = reactive({})
 
+// 列の定義を保存から読めたか（読めずに既定の列を出しているときは false。05a-view-state.js が見る。T329）
+let _defsLoadedOk = false
 async function _loadDefs() {
-  const raw = await api.storage.get(STORAGE_KEY).catch(() => null)
+  let failed = false
+  const raw = await api.storage.get(STORAGE_KEY).catch(() => { failed = true; return null })
   shelfDefs.value = raw ? JSON.parse(raw) : [...DEFAULT_SHELVES]
+  _defsLoadedOk = !failed
 }
 
 async function _saveDefs() {
@@ -959,7 +963,8 @@ function endShelfDrag(id, e) {
 
 
 // ── 初期化 ─────────────────────────────────────────────────────
-loadAllShelves()
+// 列の定義を読み終えるのを待てるように取っておく（預けた「すべて見る」を戻すときに使う。T329）
+const _shelvesLoaded = loadAllShelves()
 _loadHeroConfig().then(_fetchHeroPool)
 api.source.list().then(list => { sourceList.value = list }).catch(console.error)
 _loadFolderList()
