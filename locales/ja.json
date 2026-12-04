@@ -99,5 +99,5 @@
   "cinema.settings.shelfMaxItems.label": "ホームの列の最大表示件数",
   "cinema.settings.shelfClickOpensDetail.label": "サムネのシングルクリックで詳細を開く",
   "cinema.settings.hoverZoomEnabled.label": "マウスオーバーでズーム",
-  "cinema.manifest.description": "動画コレクション向け Netflix スタイルスキン"
+  "cinema.manifest.description": "動画のコレクション向けの、動画配信サービスのようなスキン。"
 }
