@@ -5,7 +5,7 @@ return {
   onItemContextMenu,
   // ヒーロー
   nextHero, prevHero, openHero,
-  heroItems, heroLoading, heroCurrentItem, openHeroSettings,
+  heroItems, heroLoading, heroEmpty, heroCurrentItem, openHeroSettings,
   // ヒーローのプレビュー（T292）
   heroPreviewOn, heroPreviewSeconds, heroPreviewLoop,
   // 詳細の大きな画像のプレビュー（T292）
@@ -29,7 +29,7 @@ return {
   // フィルターグループ
   groupActiveFilters, groupFolderInput, groupShowPicker, groupFolderFocus,
   addFilterGroup, removeFilterGroup, addGroupFilter, removeGroupFilter,
-  selectGroupFolder, getAvailableGroupFilters, metaFilterLabel,
+  selectGroupFolder, getAvailableGroupFilters, metaFilterLabel, metaFilterMode, metaFilterOptions,
   // タグオートコンプリート
   groupTagInput, groupTagFocus, tagSuggestions,
   onGroupTagInput, onGroupTagFocus, selectGroupTag, removeGroupTag,

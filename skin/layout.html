@@ -236,6 +236,11 @@
               </button>
             </div>
             <div v-else-if="heroLoading" class="cinema-hero cinema-hero--empty">{{ t('cinema.loading') }}</div>
+            <!-- 条件に合うものが 0 件（T346）。設定のボタンを残す（枠ごと消すと、条件を直せなくなる） -->
+            <div v-else-if="heroEmpty" class="cinema-hero cinema-hero--empty cinema-hero--no-items">
+              <p class="cinema-hero__empty-text">{{ t('cinema.heroEmpty') }}</p>
+              <button class="cinema-hero__empty-btn" @click.stop="openHeroSettings()">{{ t('cinema.heroSettings') }}</button>
+            </div>
 
             <!-- 各シェルフ -->
             <div v-for="def in shelfDefs" :key="def.id" class="cinema-shelf" :data-shelf-id="def.id"
@@ -759,7 +764,18 @@
                   <svg width="10" height="10" viewBox="0 0 10 10" fill="none"><line x1="1" y1="1" x2="9" y2="9" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/><line x1="9" y1="1" x2="1" y2="9" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>
                 </button>
               </div>
-              <input class="cinema-settings-input" :value="mf.value" @input="mf.value = $event.target.value" :placeholder="t('cinema.filter.metaPlaceholder')" />
+              <!-- 値は候補から選ぶ（T346。絞り込みは一致した値だけに当たる）。候補の多いトークンは入力欄 + 候補、候補の無いトークンは入力欄 -->
+              <select v-if="metaFilterMode(mf.token) === 'select'" class="cinema-settings-select" :value="mf.value" @change="mf.value = $event.target.value">
+                <option value="">{{ t('cinema.filter.metaSelect') }}</option>
+                <option v-for="o in metaFilterOptions(mf)" :key="o.value" :value="o.value">{{ o.label }}</option>
+              </select>
+              <template v-else>
+                <input class="cinema-settings-input" :value="mf.value" @input="mf.value = $event.target.value" :placeholder="t('cinema.filter.metaPlaceholder')"
+                       :list="metaFilterMode(mf.token) === 'datalist' ? 'cinema-meta-values-' + gIdx + '-' + mf.token : null" />
+                <datalist v-if="metaFilterMode(mf.token) === 'datalist'" :id="'cinema-meta-values-' + gIdx + '-' + mf.token">
+                  <option v-for="o in metaFilterOptions(mf)" :key="o.value" :value="o.value"></option>
+                </datalist>
+              </template>
             </div>
 
             <!-- グループ内フィルター追加 -->

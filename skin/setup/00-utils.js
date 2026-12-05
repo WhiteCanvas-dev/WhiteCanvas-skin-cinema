@@ -1,5 +1,19 @@
 // ── ユーティリティ ─────────────────────────────────────────────
 
+// 長さが取れていなくても動画として出すサイト（T346。設定「長さが無くても表示するサイト」。カンマ区切りで、URL に含む文字）。
+// このスキンが出すのは「動画 + 長さの取れた Web ブックマーク」だが、配信サービスの作品ページなどは長さを返さないので、
+// 長さの有無では見分けられない。本体の検索に videoSites で渡すと、その URL のブックマークも含めて返る。
+// 検索は必ずこの 2 つを通す（api.media.search を直に呼ぶと、設定したサイトが抜ける）
+function _videoSites() {
+  return String(skinSettings.video_sites ?? '').split(/[,、\n]/).map(function (x) { return x.trim() }).filter(Boolean)
+}
+function _mediaSearch(params) {
+  return api.media.search({ ...params, videoSites: _videoSites() })
+}
+function _mediaSearchCount(params) {
+  return api.media.searchCount({ ...params, videoSites: _videoSites() })
+}
+
 // サムネイル（カスタムサムネ含む）のキャッシュバスト用バージョン管理。
 // thumb-generated はカードのサムネ URL 生成ロジックとは独立に発火するため、
 // media_id ごとの版番号を共有 state として持ち、各カード・ヒーロー・詳細モーダルの

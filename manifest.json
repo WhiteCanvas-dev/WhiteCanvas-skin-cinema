@@ -1,7 +1,7 @@
 {
   "id": "skin-cinema",
   "name": "Cinema",
-  "version": "0.9.3",
+  "version": "0.9.6",
   "minAppVersion": "0.1.0",
   "description": "動画のコレクション向けの、動画配信サービスのようなスキン。",
   "descriptionKey": "cinema.manifest.description",
@@ -88,6 +88,14 @@
       "label": "マウスオーバーでズーム",
       "labelKey": "cinema.settings.hoverZoomEnabled.label",
       "default": true
+    },
+    "video_sites": {
+      "type": "string",
+      "label": "長さが無くても表示するサイト（カンマ区切り）",
+      "labelKey": "cinema.settings.videoSites.label",
+      "description": "このスキンは、動画と、長さの取れた Web ブックマークを表示します。配信サービスの作品ページのように長さの取れないサイトは、ここに URL の一部（netflix.com など）を書くと表示されます。",
+      "descriptionKey": "cinema.settings.videoSites.description",
+      "default": "netflix.com, primevideo.com, amazon.co.jp/gp/video/, anime.nicovideo.jp, twitch.tv, tiktok.com"
     }
   },
   "mediaFilter": { "mediaType": "has_video" },

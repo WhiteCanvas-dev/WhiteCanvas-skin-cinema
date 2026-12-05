@@ -28,6 +28,33 @@ const availableMetaFilters = ref([])
 async function _loadAvailableMetaFilters() {
   availableMetaFilters.value = await api.search.availableFilters().catch(() => [])
 }
+// Extension のフィルターに入れられる値の候補（T346。トークン → [{ value, label }]）。
+// 絞り込みは値が一致したものだけに当たるので、打たせずに選ばせる（以前は自由入力だけで、サイト名を正確に打たないと当たらなかった）。
+// 候補が 20 件以上あるトークン（投稿者など。本体は保存してある値を 20 件までしか返さない）は、入力欄 + 候補にする
+const META_VALUES_SELECT_MAX = 20
+const metaFilterValues = ref({})
+async function _loadMetaFilterValues(token) {
+  if (!token || metaFilterValues.value[token]) return
+  // 前の版の本体には無い口。無ければ自由入力のまま
+  if (typeof api.search.filterValues !== 'function') return
+  const list = await api.search.filterValues(token).catch(() => [])
+  metaFilterValues.value = { ...metaFilterValues.value, [token]: Array.isArray(list) ? list : [] }
+}
+function _loadMetaFilterValuesFor(filterGroups) {
+  // 開くたびに取り直す（Extension を入れた・ブックマークを足した、で候補が変わる）
+  metaFilterValues.value = {}
+  for (const g of (filterGroups || [])) for (const mf of (g.metaFilters || [])) _loadMetaFilterValues(mf.token)
+}
+// 行の出し方: 'select'（候補から選ぶ）/ 'datalist'（入力欄 + 候補）/ 'text'（候補なし）
+function metaFilterMode(token) {
+  const n = (metaFilterValues.value[token] || []).length
+  return n === 0 ? 'text' : n < META_VALUES_SELECT_MAX ? 'select' : 'datalist'
+}
+// 選ぶ欄の項目。保存してある値が候補に無くても（Extension を外したなど）、消さずに出す
+function metaFilterOptions(mf) {
+  const list = metaFilterValues.value[mf.token] || []
+  return mf.value && !list.some(o => o.value === mf.value) ? [{ value: mf.value, label: mf.value }, ...list] : list
+}
 function metaFilterLabel(token) {
   const m = (availableMetaFilters.value || []).find(x => x.token === token)
   return m ? api.i18n.t('cinema.filter.metaLabel', { label: m.label, ext: m.extensionName }) : token
@@ -152,6 +179,9 @@ const heroConfig = reactive({
 // 追加日順: 候補の束。ランダム: これまでに出したものの履歴（戻るで前に出したものへ戻れるように）
 const heroItems   = ref([])
 const heroLoading = ref(false)
+// ヒーローの条件に合うものが 0 件だった（T346）。枠ごと消すと設定のボタンも消えて、条件を直せなくなるので、
+// 「合うものがありません」と設定のボタンを出す。読み込む前は出さない（起動の直後に一瞬出るのを避ける）
+const heroEmpty = ref(false)
 const heroPos     = ref(0)
 let _heroTimer = null
 let _heroSwitchToken = 0          // 切り替えの途中で次の切り替えが来たら、前のものは捨てる
@@ -173,7 +203,7 @@ async function _pickRandomHero(exceptId) {
   const groups = _heroGroups()
   const params = { sort: 'random', limit: 2 }
   if (groups.length > 0) params.filterGroups = groups
-  const res = await api.media.search(params).catch(() => [])
+  const res = await _mediaSearch(params).catch(() => [])
   return (res || []).find(x => x.media_id !== exceptId) || null
 }
 
@@ -293,7 +323,7 @@ async function _fetchHeroPool() {
       const limit = Math.min(200, Math.max(1, heroConfig.maxItems || 200))
       const params = { sort: 'imported', order: heroConfig.itemOrderDir === 'asc' ? 'asc' : 'desc', limit: limit }
       if (groups.length > 0) params.filterGroups = groups
-      items = (await api.media.search(params)) || []
+      items = (await _mediaSearch(params)) || []
     }
     if (items[0]) await _ensureLargeWithin(items[0].media_id)
   } catch (e) {
@@ -304,6 +334,7 @@ async function _fetchHeroPool() {
   heroItems.value = items
   heroPos.value = 0
   heroLoading.value = false
+  heroEmpty.value = items.length === 0
   _startHeroTimer()
   _prefetchHeroNext()
 }
@@ -481,8 +512,8 @@ async function _fetchShelf(def, opts) {
     // グループは filterGroups で渡し、どれかに当てはまるものを 1 回の検索でまとめて並べて表示数で切る（T230。
     // 以前はグループごとに表示数ずつ引いてつないでいたので、2 グループなら最大 2 倍出て、並びもグループの順だった）
     const items = groups.length > 0
-      ? await api.media.search({ ...baseFilter, filterGroups: groups.map(_groupFilter) })
-      : await api.media.search(baseFilter)
+      ? await _mediaSearch({ ...baseFilter, filterGroups: groups.map(_groupFilter) })
+      : await _mediaSearch(baseFilter)
     shelfItems[def.id] = items || []
   } catch (e) {
     console.error('shelf fetch error:', e)
@@ -491,6 +522,13 @@ async function _fetchShelf(def, opts) {
     shelfLoading[def.id] = false
   }
 }
+
+// 「長さが無くても表示するサイト」を変えたら、列を読み直す（T346。打っている間は待つ）
+let _videoSitesTimer = null
+watch(function () { return skinSettings.video_sites }, function () {
+  if (_videoSitesTimer) clearTimeout(_videoSitesTimer)
+  _videoSitesTimer = setTimeout(function () { _videoSitesTimer = null; loadAllShelves() }, 800)
+})
 
 async function loadAllShelves() {
   await _loadDefs()
@@ -645,6 +683,7 @@ function openShelfSettings(def) {
   _initGroupState(draft.filterGroups)
   _countGroups()
   _loadAvailableMetaFilters()
+  _loadMetaFilterValuesFor(draft.filterGroups)
 }
 
 // ヒーローの設定モーダルを開く（シェルフ設定モーダルの filterGroups 編集機能を共用する）
@@ -665,6 +704,7 @@ function openHeroSettings() {
   _initGroupState(draft.filterGroups)
   _countGroups()
   _loadAvailableMetaFilters()
+  _loadMetaFilterValuesFor(draft.filterGroups)
 }
 
 async function _countGroups() {
@@ -673,7 +713,7 @@ async function _countGroups() {
   groupItemCounts.value = draft.filterGroups.map(() => null)
   const counts = await Promise.all(draft.filterGroups.map(async (g) => {
     const f = { limit: 9999, ..._groupFilter(g) }
-    const items = await api.media.search(f).catch(() => [])
+    const items = await _mediaSearch(f).catch(() => [])
     return (items ?? []).length
   }))
   groupItemCounts.value = counts
@@ -736,6 +776,7 @@ function addGroupFilter(gIdx, key) {
     if (g && !(g.metaFilters ?? []).some(mf => mf.token === token)) {
       g.metaFilters = [...(g.metaFilters ?? []), { token, value: '' }]
     }
+    _loadMetaFilterValues(token)
   }
 }
 

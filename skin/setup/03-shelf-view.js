@@ -170,7 +170,7 @@ async function _doShelfViewFetch(opts) {
     const cap = _shelfViewCap(def)
     // 件数は数え始めるだけにして、先にページを出す（16 万件で件数に約 0.3 秒かかり、待ってから出すと開くまでが
     // 0.2 秒 → 0.6 秒に延びた）。読み直すのは、読んであるページ（silent のとき）か先頭のページ
-    const countP = api.media.searchCount(params)
+    const countP = _mediaSearchCount(params)
     countP.catch(() => {})
     const want = silent && _svPages.size > 0 ? [..._svPages.keys()] : [0]
     const pages = await Promise.all(want.map(p => _fetchShelfViewPage(params, p, cap)))
@@ -203,7 +203,7 @@ function _fetchShelfViewPage(params, p, total) {
   const offset = p * _SV_PAGE
   const limit = Math.min(_SV_PAGE, total - offset)
   if (limit <= 0) return Promise.resolve([])
-  return api.media.search({ ...params, limit, offset }).then(items => items || [])
+  return _mediaSearch({ ...params, limit, offset }).then(items => items || [])
 }
 
 // 番号の範囲（仮想スクロールの見えている辺り）のページを読み足す。少し先のページも前もって読む

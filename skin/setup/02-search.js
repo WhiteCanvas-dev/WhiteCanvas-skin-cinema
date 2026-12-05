@@ -57,7 +57,7 @@ const _globalAvailableTypes = ref(undefined)
   const candidates = ['video', 'web_bookmark', 'virtual']
   const found = []
   for (const type of candidates) {
-    const res = await api.media.search({ mediaTypeAnd: type, limit: 1 })
+    const res = await _mediaSearch({ mediaTypeAnd: type, limit: 1 })
     if (res && res.length > 0) found.push(type)
   }
   _globalAvailableTypes.value = found.length > 0 ? found : undefined
@@ -161,7 +161,7 @@ async function _doSearch(params, opts) {
     if (params.mediaType)                  req.mediaTypeAnd = params.mediaType
     if (params.metaFilters && params.metaFilters.length) req.metaFilters = params.metaFilters
     // 件数は数え始めるだけにして、先にページを出す。読み直すのは、読んであるページ（silent のとき）か先頭のページ
-    const countP = api.media.searchCount(req)
+    const countP = _mediaSearchCount(req)
     countP.catch(() => {})
     const want = silent && _srPages.size > 0 ? [..._srPages.keys()] : [0]
     const pages = await Promise.all(want.map(p => _fetchSearchPage(req, p)))
@@ -191,7 +191,7 @@ async function _doSearch(params, opts) {
 }
 
 function _fetchSearchPage(req, p) {
-  return api.media.search({ ...req, limit: _SR_PAGE, offset: p * _SR_PAGE }).then(items => items || [])
+  return _mediaSearch({ ...req, limit: _SR_PAGE, offset: p * _SR_PAGE }).then(items => items || [])
 }
 
 // 番号の範囲（仮想スクロールの見えている辺り）のページを読み足す。少し先のページも前もって読む

@@ -48,6 +48,7 @@ Change these under Settings → Skin → Cinema.
 | Max items per row | The upper limit you can set for the item count of a row on the home screen (1–1000). It does not apply to search results or "View all", which show everything that matches | 200 |
 | Open details with a single click on a thumbnail | A single click opens the details. Double-click no longer plays | On |
 | Zoom on hover | Enlarges a card when you hover over it | On |
+| Sites to show even without a duration | This skin shows videos and web bookmarks whose duration is known. For sites that do not report a duration (such as title pages on streaming services), list parts of their URLs, separated by commas | `netflix.com, primevideo.com, amazon.co.jp/gp/video/, anime.nicovideo.jp, twitch.tv, tiktok.com` |
 
 Each row and the hero have their own settings, opened with their gear icon:
 

@@ -11,6 +11,7 @@
   "cinema.shelfViewFilterPlaceholder": "Filter this list…",
   "cinema.play": "▶ Play",
   "cinema.heroSettings": "Hero settings",
+  "cinema.heroEmpty": "Nothing matches the hero's filters",
   "cinema.viewAll": "View all ›",
   "cinema.reload": "Reload",
   "cinema.shelfSettings": "Row settings",
@@ -88,6 +89,7 @@
   "cinema.filter.text": "Text",
   "cinema.filter.textPlaceholder": "Search file names / memos",
   "cinema.filter.metaPlaceholder": "Enter a value...",
+  "cinema.filter.metaSelect": "Select...",
   "cinema.settings.colorTheme.label": "Color theme",
   "cinema.settings.colorTheme.theater": "Theater",
   "cinema.settings.colorTheme.amber": "Amber",
@@ -99,5 +101,7 @@
   "cinema.settings.shelfMaxItems.label": "Max items per row",
   "cinema.settings.shelfClickOpensDetail.label": "Open details with a single click on a thumbnail",
   "cinema.settings.hoverZoomEnabled.label": "Zoom on hover",
+  "cinema.settings.videoSites.label": "Sites to show even without a duration (comma-separated)",
+  "cinema.settings.videoSites.description": "This skin shows videos and web bookmarks whose duration is known. For sites that do not report a duration, such as title pages on streaming services, enter part of the URL here (for example netflix.com) to show them.",
   "cinema.manifest.description": "A streaming-service-style skin for video collections."
 }
