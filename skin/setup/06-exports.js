@@ -29,7 +29,7 @@ return {
   // フィルターグループ
   groupActiveFilters, groupFolderInput, groupShowPicker, groupFolderFocus,
   addFilterGroup, removeFilterGroup, addGroupFilter, removeGroupFilter,
-  selectGroupFolder, getAvailableGroupFilters,
+  selectGroupFolder, getAvailableGroupFilters, metaFilterLabel,
   // タグオートコンプリート
   groupTagInput, groupTagFocus, tagSuggestions,
   onGroupTagInput, onGroupTagFocus, selectGroupTag, removeGroupTag,
