@@ -29,6 +29,17 @@
               <button class="cinema-shelf-view-back-btn" @click="clearSearch()">{{ t('cinema.back') }}</button>
               <span class="cinema-search-results__title">{{ t('cinema.searchResultsTitle', { query: searchQuery }) }}</span>
               <span v-if="!searchLoading && !searchCounting" class="cinema-search-results__count">{{ t('cinema.count', { count: searchTotal }) }}</span>
+              <!-- 検索結果をさらに絞り込む（T364。「すべて見る」と同じ欄） -->
+              <div class="cinema-shelf-view-filter cinema-search-refine">
+                <search-bar
+                  :standalone="true"
+                  :model-value="searchRefine"
+                  :allowed-prefixes="['tag', 'type', 'date', 'rating', 'source', 'folder']"
+                  :available-types="searchAvailableTypes"
+                  :placeholder="t('cinema.shelfViewFilterPlaceholder')"
+                  @update:model-value="onSearchRefineUpdate($event)"
+                />
+              </div>
               <div class="cinema-view-sort">
                 <select class="cinema-view-sort__select" :value="searchSort" :title="t('cinema.edit.sort')" @change="setSearchSort($event.target.value)">
                   <option v-for="o in VIEW_SORT_OPTIONS" :key="o.value" :value="o.value">{{ t(o.labelKey) }}</option>
@@ -102,7 +113,7 @@
           <!-- シェルフ全件表示（「すべて見る」クリック時） -->
           <div v-else-if="shelfViewId" class="cinema-search-results">
             <div class="cinema-search-results__header">
-              <button class="cinema-shelf-view-back-btn" @click="closeShelfView()">{{ t('cinema.back') }}</button>
+              <button class="cinema-shelf-view-back-btn" @click="backFromShelfView()">{{ t('cinema.back') }}</button>
               <span class="cinema-search-results__title">{{ shelfViewLabel }}</span>
               <span v-if="!shelfViewLoading && !shelfViewCounting" class="cinema-search-results__count">{{ t('cinema.count', { count: shelfViewTotal }) }}</span>
               <div class="cinema-shelf-view-filter">

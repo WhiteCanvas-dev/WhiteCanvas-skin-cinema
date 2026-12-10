@@ -236,6 +236,8 @@ async function openShelfView(def, restore) {
   _svSeed                = Math.floor(Math.random() * 1e9)
   _svPages.clear()
   shelfViewTotal.value   = 0
+  // ページとして履歴に積む（T361。戻る / 進むで開き直すときは積まない。05b-nav.js）
+  _navPushShelf(def)
   await _doShelfViewFetch()
 }
 

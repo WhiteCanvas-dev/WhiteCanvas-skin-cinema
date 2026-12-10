@@ -42,11 +42,11 @@ return {
   scrollShelfLeft, scrollShelfRight,
   startShelfDrag, doShelfDrag, endShelfDrag,
   // 検索
-  searchQuery, searchResults, searchTotal, searchCounting, searchLoading, searchOrder, searchSort, searchAvailableTypes,
+  searchQuery, searchRefine, onSearchRefineUpdate, searchResults, searchTotal, searchCounting, searchLoading, searchOrder, searchSort, searchAvailableTypes,
   toggleSearchOrder, setSearchSort, clearSearch, VIEW_SORT_OPTIONS,
   // シェルフ全件表示
   shelfViewId, shelfViewLabel, shelfViewItems, shelfViewTotal, shelfViewCounting, shelfViewLoading, shelfViewOrder, shelfViewSort,
-  shelfViewFilter, shelfViewAvailableTypes, onShelfViewFilterUpdate,
+  shelfViewFilter, shelfViewAvailableTypes, onShelfViewFilterUpdate, backFromShelfView,
   openShelfView, closeShelfView, toggleShelfViewOrder, setShelfViewSort,
   // 仮想スクロール (05-virtual-scroll.js)
   vs_cols, vs_colW, vs_rowH, vs_startIdx, vs_endIdx,

@@ -63,7 +63,8 @@ Each row and the hero have their own settings, opened with their gear icon:
 - Rows and hero settings are saved by this skin.
 - The status bar shows a count only while search results or "View all" are open.
 - In search results and "View all", the header lets you change the sort (Date added, Play count, Last played, File name, Rating, Random) and descending / ascending. "View all" starts with the list's sort, and changing it there does not change the list. Random has no descending / ascending.
-- The tab remembers the "View all" screen you are on (which row, sort, descending / ascending, filter text) and the sort of search results. They come back when you restart the app or reopen the tab from Saved Views. A tab whose search box or filters are filled opens on the search results. The open detail, the scroll position and the current hero item are not remembered, and a random order is reshuffled (0.9.0. Needs a WhiteCanvas that has the tab view state API; on older ones the skin works but does not remember).
+- Search results can be narrowed further with the filter box at the right of the header (same syntax as "View all": `tag:`, `type:`, `rating:` and so on). Changing the search text or filters clears it (0.9.7).
+- The tab remembers the "View all" screen you are on (which row, sort, descending / ascending, filter text) and the sort and filter of search results. They come back when you restart the app or reopen the tab from Saved Views. A tab whose search box or filters are filled opens on the search results. The open detail, the scroll position and the current hero item are not remembered, and a random order is reshuffled (0.9.0. Needs a WhiteCanvas that has the tab view state API; on older ones the skin works but does not remember).
 
 ## Source
 

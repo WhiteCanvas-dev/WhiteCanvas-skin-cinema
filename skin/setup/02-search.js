@@ -240,6 +240,10 @@ function _syncSearch() {
   const filters = skinFilters.value
   const text = skinTextQuery.value
   const hasContent = text || filters.length > 0
+  // 検索そのもの（検索欄の文字・ピル）が変わったら、前の検索の絞り込みは捨てる（並び・向き・絞り込みの変化では残す）
+  const baseKey = JSON.stringify([text, filters.map(function (f) { return f.value })])
+  if (_searchBaseKey !== null && baseKey !== _searchBaseKey) searchRefine.value = ''
+  _searchBaseKey = baseKey
   if (!hasContent) {
     searchQuery.value   = ''
     _clearSearchResults()
@@ -250,7 +254,35 @@ function _syncSearch() {
   searchQuery.value = _buildSearchLabel(text, filters)
 
   if (_searchTimer) clearTimeout(_searchTimer)
-  const params = _buildSearchParams(text, filters)
+  const params = _refineSearchParams(_buildSearchParams(text, filters), searchRefine.value)
   _searchTimer = setTimeout(() => _doSearch(params), 300)
+}
+
+// 検索結果をさらに絞り込む（T364。「すべて見る」の右上と同じ入力欄・同じ書き方）。
+// 検索欄の条件にかけ合わせる: タグ・文字は足す、種類・フォルダ・ソース・日付・評価は絞り込みのほうで置き換える
+// （種類は 1 つしか渡せない。画像と動画のように重ならないので、両方を指定しても絞り込みのほうを使う）
+const searchRefine = ref('')
+let _searchBaseKey = null
+let _searchRefineTimer = null
+
+function _refineSearchParams(params, refine) {
+  if (!refine || !refine.trim()) return params
+  const r = _parseShelfViewFilter(refine)
+  const out = Object.assign({}, params)
+  if (r.tags.length) out.tags = (params.tags || []).concat(r.tags)
+  if (r.text) out.text = [params.text, r.text].filter(Boolean).join(' ')
+  if (r.mediaType) out.mediaType = r.mediaType
+  if (r.folder !== undefined) out.folder = r.folder
+  if (r.source !== undefined) out.source = r.source
+  if (r.date) out.date = r.date
+  if (r.ratingMin != null) out.ratingMin = r.ratingMin
+  if (r.ratingMax != null) out.ratingMax = r.ratingMax
+  return out
+}
+
+function onSearchRefineUpdate(val) {
+  searchRefine.value = val
+  if (_searchRefineTimer) clearTimeout(_searchRefineTimer)
+  _searchRefineTimer = setTimeout(_syncSearch, 300)
 }
 watch([skinFilters, skinTextQuery, searchOrder, searchSort], _syncSearch, { deep: true })

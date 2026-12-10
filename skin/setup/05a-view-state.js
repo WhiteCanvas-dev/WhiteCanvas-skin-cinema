@@ -3,7 +3,7 @@
 // 本体のタブに預けておくと、保存したビュー（Saved Views）で開き直したとき・アプリを起動し直したときに返してもらえる。
 // 検索欄の文字とピルは本体のタブが覚えているので、ここでは預けない。
 //
-// 預ける値: { v: 1, shelfView: { id, sort, order, filter } | null, search: { sort, order } }
+// 預ける値: { v: 1, shelfView: { id, sort, order, filter } | null, search: { sort, order, refine? } }（refine は T364 の検索結果の絞り込み）
 //   v は版の番号。読めない値・知らない版は捨てて、最初の画面を出す（保存したビューは長く残るので、古い値が届く）
 // 預けないもの: 詳細を開いた状態・スクロールの位置・ヒーローの今の 1 枚・ランダムの並びの種（開き直すと混ぜ直す）
 
@@ -19,9 +19,11 @@ function _currentViewState() {
   const shelfView = shelfViewId.value
     ? { id: shelfViewId.value, sort: shelfViewSort.value, order: shelfViewOrder.value, filter: shelfViewFilter.value }
     : null
-  const searchIsDefault = searchSort.value === 'imported' && searchOrder.value === 'desc'
+  const searchIsDefault = searchSort.value === 'imported' && searchOrder.value === 'desc' && !searchRefine.value
   if (!shelfView && searchIsDefault) return null
-  return { v: _VIEW_STATE_VERSION, shelfView: shelfView, search: { sort: searchSort.value, order: searchOrder.value } }
+  const search = { sort: searchSort.value, order: searchOrder.value }
+  if (searchRefine.value) search.refine = searchRefine.value
+  return { v: _VIEW_STATE_VERSION, shelfView: shelfView, search: search }
 }
 
 // 少し待ってまとめて預ける（絞り込みの欄は 1 文字ごとに変わる。預けるたびに本体はタブを保存する）
@@ -47,6 +49,7 @@ function _saveViewState() {
   const search = saved && saved.search && typeof saved.search === 'object' ? saved.search : null
   if (search && _isViewSort(search.sort))   searchSort.value  = search.sort
   if (search && _isViewOrder(search.order)) searchOrder.value = search.order
+  if (search && typeof search.refine === 'string') searchRefine.value = search.refine
   _syncSearch()
 
   // 「すべて見る」。列の定義を読み終えてから探す。列がもう無ければ（消した・別の環境）最初の画面のまま
@@ -68,6 +71,6 @@ function _saveViewState() {
   }
 
   // 戻し終えてから見張る（戻している途中の値を預け直さない）。戻せなかった値（列が無いなど）は、ここで今の画面に置き換える
-  watch([shelfViewId, shelfViewSort, shelfViewOrder, shelfViewFilter, searchSort, searchOrder], _saveViewState)
+  watch([shelfViewId, shelfViewSort, shelfViewOrder, shelfViewFilter, searchSort, searchOrder, searchRefine], _saveViewState)
   if (saved && !keepSaved && JSON.stringify(saved) !== JSON.stringify(_currentViewState())) _saveViewState()
 })()
