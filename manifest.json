@@ -1,8 +1,8 @@
 {
   "id": "skin-cinema",
   "name": "Cinema",
-  "version": "0.9.8",
-  "minAppVersion": "0.1.0",
+  "version": "0.9.9",
+  "minAppVersion": "0.1.9",
   "description": "動画のコレクション向けの、動画配信サービスのようなスキン。",
   "descriptionKey": "cinema.manifest.description",
   "author": "WhiteCanvas",

@@ -393,7 +393,8 @@ function _frameSec(frame) {
 
 function openCsFrame(frame) {
   if (!heroDetail.mediaId) return
-  api.media.openViewer(heroDetail.mediaId, [heroDetail.mediaId], 0, _frameSec(frame)).catch(console.error)
+  // 拡張子ごとに決めたアプリがあればそのアプリで、無ければ内蔵ビューアーで、コマの位置から開く（デフォルト表示の右パネルと同じ）
+  api.media.open(heroDetail.mediaId, undefined, _frameSec(frame)).catch(console.error)
 }
 
 // 詳細の大きな画像のプレビュー（T292）。ヒーローと同じ設定に従い、無音で 5 秒をくり返す（ユーザーと決めた）。
