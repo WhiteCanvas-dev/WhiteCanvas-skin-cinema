@@ -424,6 +424,16 @@ function toggleDetail() {
   showDetail.value = !showDetail.value
 }
 
+// Esc で、手前に出しているもの（棚の設定 → 詳細）を閉じる。入力欄の中の Esc は、その欄の取り消しに使う
+document.addEventListener('keydown', function(e) {
+  if (e.key !== 'Escape' || e.defaultPrevented) return
+  if (e.target instanceof Element && e.target.closest('input:not([type="checkbox"]):not([type="radio"]):not([type="range"]), textarea, select')) return
+  if (editingDraft.value) closeShelfSettings()
+  else if (showDetail.value) toggleDetail()
+  else return
+  e.preventDefault()
+})
+
 // シェルフカードのシングルクリック: 設定 ON の場合のみ詳細モーダルを開く
 function onShelfCardClick(item) {
   if (!skinSettings.shelf_click_opens_detail) return
